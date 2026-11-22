@@ -4,6 +4,6 @@
   "workspaces": ["apps/*"],
   "scripts": {
     "dev:web": "bun run --cwd apps/web dev",
-    "dev:api": "bun run --cwd apps/api dev"
+    "dev:server": "bun run --cwd apps/server dev"
   }
 }

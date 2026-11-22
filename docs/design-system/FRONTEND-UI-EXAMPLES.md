@@ -81,3 +81,28 @@ Nama route group `(app)` / `(auth)` adalah usulan; ikuti struktur aktual di `app
    - Gunakan state `let expandedId = $state<string | null>(null)` dengan tombol `Rincian ▾` / `Tutup ▴` (`aria-expanded={expandedId === row.id}`) dan `transition:slide` untuk menyembunyikan informasi sekunder.
    - Pertahankan istilah Bahasa Indonesia yang ramah pengguna awam dan panduan 3 langkah pada shell aplikasi.
 4. **Data dari Server**: Data halaman berasal dari `load` (`+page.server.ts`) yang memanggil API lewat Eden Treaty; jangan menaruh data contoh statis di halaman produksi.
+
+---
+
+## 4. Standar Interaktivitas & Pencegahan AI Slop (Strict Whitelist)
+
+Seluruh UI frontend wajib memiliki standar estetika dan interaktivitas tinggi:
+
+### 4.1 Strict Library Whitelist
+Hanya gunakan dependensi yang telah disediakan di `apps/web`:
+- **Komponen Primitif**: `shadcn-svelte` (`$lib/components/ui/*`). Dilarang membuat tombol/modal manual.
+- **Styling**: `Tailwind CSS v4` + tokens KONEKSA.
+- **Icons**: `lucide-svelte`.
+- **Notifikasi Toast**: `svelte-sonner`.
+- **Charts**: `layerchart` (responsive, animated, interactive tooltips).
+- **Tabel Data**: `@tanstack/svelte-table` (sorting, filtering, pagination).
+- **Animasi & Micro-interactions**: Svelte 5 Native Transitions (`fly`, `fade`, `slide`) dan `gsap` (stagger timeline, entrance animations).
+- **Dilarang keras menginstal UI library eksternal baru** tanpa persetujuan PM.
+
+### 4.2 Ciri "AI Slop" yang Dilarang Keras
+- Dilarang layout monoton tanpa hierarki visual dan card polos tanpa hover lift.
+- Dilarang palet warna gradien ungu-biru AI klise; gunakan warna brand KONEKSA (Indigo & Cyan).
+- Dilarang aksi tanpa feedback (tombol submit wajib memiliki spinner/loading state dan toast konfirmasi).
+- Dilarang empty state membosankan dengan teks polos "Data kosong"; wajib sertakan ilustrasi/icon tematik, deskripsi ramah, dan tombol aksi (CTA).
+- Dilarang teks placeholder seperti "Lorem Ipsum".
+- Wajib format angka dalam Rupiah (`id-ID`) dan tanggal lokal Indonesia.

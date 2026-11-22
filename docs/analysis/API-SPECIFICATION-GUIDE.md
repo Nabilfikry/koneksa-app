@@ -60,6 +60,83 @@ SvelteKit hanya menyajikan UI dan boleh melakukan redirect demi UX.
   kemitraan, atau tindakan administratif lintas role wajib menulis `audit_logs` beserta
   `actor_id` **di dalam transaksi yang sama** dengan mutasinya.
 
+## 5. Arsitektur Modular Monolith & Best Practice Dual Interface
+
+Backend KONEKSA menerapkan arsitektur **Modular Monolith** dengan pola **Dual Interface**:
+
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│                      FRONTEND (apps/web)                               │
+│              SvelteKit 5 + Eden Treaty ($lib/api)                      │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ (1) External HTTP Interface
+                                    │     (/api/v1/<domain>)
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                    BACKEND (apps/server/src/modules)                   │
+│                                                                        │
+│  ┌────────────────────────┐         (2) Internal Public Service Call   │
+│  │     Modul PROPOSAL     │ ─────────────────────────────────────────┐ │
+│  │  (src/modules/         │                                          │ │
+│  │   proposal/service.ts) │                                          │ │
+│  └────────────────────────┘                                          │ │
+│                                                                      ▼ │
+│                                         ┌────────────────────────────┐ │
+│                                         │        Modul PROGRAM       │ │
+│                                         │    (src/modules/program/)  │ │
+│                                         │                            │ │
+│                                         │ - index.ts (Elysia Subroute│ │
+│                                         │ - service.ts (ProgramServic│ │
+│                                         │   Export Public Interface) │ │
+│                                         └──────────────┬─────────────┘ │
+│                                                        │               │
+│                                                        ▼               │
+│                                         ┌────────────────────────────┐ │
+│                                         │  Database: programs Table  │ │
+│                                         └────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### 5.1. Dua Jalur Akses (Dual Interface Pattern)
+1. **External HTTP Interface (Akses dari Frontend)**:
+   - Didefinisikan di `apps/server/src/modules/<domain>/index.ts` sebagai sub-router Elysia dengan prefix `/v1/<domain>`.
+   - Wajib memiliki skema validasi tipe input/output menggunakan TypeBox (`t.Object`).
+   - Diproteksi menggunakan plugin auth & macro role jika membutuhkan otorisasi (`auth: true, roles: ['...']`).
+   - Frontend mengonsumsi modul ini secara type-safe melalui Eden Treaty (`api.api.v1.<domain>.<method>()`).
+2. **Internal Public Service Interface (Akses Antar-Modul Backend)**:
+   - Tiap modul mengekspor service publik di `apps/server/src/modules/<domain>/service.ts`.
+   - Modul lain **DILARANG KERAS** meng-query tabel database milik modul lain secara langsung atau mengimpor file privat internal modul lain.
+   - Modul lain **WAJIB** memanggil method publik dari service modul pemilik domain:
+     ```ts
+     // Contoh pemanggilan in-process type-safe antar-modul
+     import { programService } from '../program/service';
+
+     export class ProposalService {
+       async submitProposal(programId: string, payload: CreateProposalDto) {
+         // Validasi status program melalui service publik modul program
+         const isEligible = await programService.checkProgramEligibility(programId);
+         if (!isEligible) throw new Error('Program tidak menerima pengajuan');
+         // ...
+       }
+     }
+     ```
+   - *Keuntungan*: In-process memory call (0ms network overhead), compile-time type-safety, dan business rules domain program tetap terenkapsulasi di dalam modul program.
+
+### 5.2. Struktur Standar File Modul
+```text
+apps/server/src/modules/<domain>/
+├── index.ts        # Controller / Sub-router Elysia (External API) + re-export Public Service
+├── service.ts      # Business logic & Public Service methods (Internal API antar-modul)
+├── schema.ts       # Validasi Elysia (TypeBox t.Object) & DTO input/output
+├── types.ts        # Tipe TypeScript domain & interface internal
+└── [domain].test.ts# Automated unit & integration tests untuk modul tersebut
+```
+
+### 5.3. Aturan Kepemilikan Data (Data Ownership)
+- Setiap tabel database di `apps/server/src/db/schema/` dimiliki secara eksklusif oleh **satu modul**.
+- Hanya service modul pemilik yang boleh melakukan mutasi (`INSERT`, `UPDATE`, `DELETE`) pada tabel miliknya.
+- Modul lain yang memerlukan data agregasi harus memintanya melalui method publik service pemilik.
+
 Kontrak request/response, izin, filter dan paginasi per endpoint ditulis pada tugas/PR;
 contoh nama di dokumen ini bukan klaim bahwa endpoint sudah diimplementasikan.
 Periksa rute aktual di `apps/server/src/`. Untuk skema data dan invariant bisnis, baca

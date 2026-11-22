@@ -182,3 +182,4 @@ Gunakan helper klien typed yang sudah dikonfigurasi:
 1. **Prinsip Ponytail**: Utamakan solusi paling sederhana yang menyelesaikan masalah, hindari overengineering dan wrapper yang tidak dibutuhkan.
 2. **Database Migrations**: Jangan menjalankan migrasi langsung ke production atau mengubah schema tanpa persetujuan Project Manager (PM) dan analisis ERD kanonis.
 3. **Git Workflow**: Jangan melakukan direct commit atau push ke branch `main`. Gunakan feature branch (`feat/nama-fitur`) dan ajukan PR dengan status CI lolos (`bun run verify`).
+4. **Aturan AI Coding Agent**: Wajib membaca dokumentasi kanonis di `docs/` sebelum implementasi, mematuhi whitelist library frontend (anti AI-slop dengan interaktivitas tinggi), dan menerapkan arsitektur backend Modular Monolith (Dual Interface) sesuai panduan di [AGENTS.md](./AGENTS.md) dan [GEMINI.md](./GEMINI.md).

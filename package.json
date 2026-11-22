@@ -14,5 +14,9 @@
     "format": "bun run --cwd apps/web format",
     "test": "bun run --cwd apps/server test && bun run --cwd apps/web test",
     "verify": "bun run check && bun run lint && bun run test && bun run build"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.6",
+    "@neon/env": "^2.1.9"
   }
 }

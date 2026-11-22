@@ -1,62 +1,65 @@
-# Workflow pengembangan fitur
+# Workflow Pengembangan Fitur KONEKSA
 
-Baca bagian FR di [PRD](../PRD/PRD-KONEKSA-PLATFORM.md) dan [ERD](../analysis/RANCANGAN_ERD_KONEKSA.md) terkait.
+> [!IMPORTANT]
+> **ATURAN WAJIB PRE-READING**: Sebelum membuat berkas atau menulis kode baru, seluruh developer dan AI coding agent **WAJIB membaca dokumentasi kanonis** di folder `docs/` ([PRD](../PRD/PRD-KONEKSA-PLATFORM.md), [ERD](../analysis/RANCANGAN_ERD_KONEKSA.md), [Database Schema](../analysis/DATABASE-SCHEMA.md), [Kontrak API](../analysis/API-SPECIFICATION-GUIDE.md), [Design Tokens](../design-system/DESIGN-TOKENS.md), dan [AGENTS.md](../../AGENTS.md)). Dilarang keras mengasumsikan requirement tanpa referensi kanonis.
+
 Buat hanya berkas yang dibutuhkan. Pola berikut bukan checklist membuat semua layer.
 
-## 1. Pahami kontrak
+## 1. Pahami Kontrak & Lingkup Bisnis
 
-Telusuri route Elysia → guard/validasi → service → skema Drizzle → load/action SvelteKit →
-halaman → test. Nyatakan aktor, izin (role + ownership), input, hasil, validasi dan failure mode.
-Gunakan acceptance criteria pada PRD/tugas; keputusan bisnis yang belum jelas ditanyakan,
-sedangkan detail implementasi rutin diselesaikan mengikuti pola proyek.
+Telusuri:
+1. **Scope & AC**: Baca FR terkait di [PRD](../PRD/PRD-KONEKSA-PLATFORM.md) dan pastikan business rules (15 BR) terpenuhi.
+2. **Data & Invariant**: Cek entitas, relasi, dan constraint di [ERD](../analysis/RANCANGAN_ERD_KONEKSA.md).
+3. **API & RBAC**: Telusuri route Elysia → guard/validasi → service → skema Drizzle → klien Eden Treaty → SvelteKit (+page.svelte) → automated test.
+4. **Izin & Aktor**: Nyatakan aktor, izin (role + ownership), input, hasil, validasi dan failure mode.
 
-## 2. Struktur
+## 2. Struktur Arsitektur Monolith Modular (Backend)
 
-| Tanggung jawab | Lokasi |
-|---|---|
-| Route, guard & validasi fitur | `apps/server/src/modules/{feature}/index.ts` (+ `model.ts`) |
-| Bisnis multi-langkah/transaksi/audit | `apps/server/src/modules/{feature}/service.ts` |
-| Skema tabel Drizzle | `apps/server/src/db/schema/{domain}.ts` |
-| Migrasi SQL hasil generate | `apps/server/drizzle/` |
-| Konfigurasi Better Auth & macro RBAC | `apps/server/src/lib/auth.ts`, `apps/server/src/plugins/` |
-| Test server | `*.test.ts` di samping modul atau `apps/server/test/` |
-| Klien Eden Treaty | `apps/web/src/lib/api.ts` |
-| Halaman, load & form actions | `apps/web/src/routes/{...}/+page.svelte`, `+page.server.ts` |
-| Komponen lintas fitur | `apps/web/src/lib/components/` |
-| Komponen shadcn-svelte | `apps/web/src/lib/components/ui/` |
+Backend menerapkan arsitektur **Modular Monolith** dengan pola **Dual Interface**:
+- **External HTTP Interface**: Sub-router Elysia (`apps/server/src/modules/{feature}/index.ts`) dengan prefix `/v1/{feature}` dan validasi TypeBox `t.Object` untuk diakses SvelteKit via Eden Treaty.
+- **Internal Public Service Interface**: Service class (`apps/server/src/modules/{feature}/service.ts`) yang diekspor untuk dipanggil oleh modul backend lain.
+- **Isolasi Database**: Modul lain **DILARANG** melakukan query/mutasi langsung ke tabel milik modul lain. Akses data antar-modul wajib melalui Public Service Interface milik modul pemilik domain.
 
-Lokasi di atas adalah konvensi target; ikuti struktur aktual bila sudah ada dan pertahankan
-lokasi kode lama kecuali tugas membutuhkan pemindahan.
-Jangan membuat interface, event bus, service atau package internal sebagai boilerplate.
+| Tanggung Jawab | Lokasi Berkas | Keterangan |
+|---|---|---|
+| Route, guard & validasi fitur | `apps/server/src/modules/{feature}/index.ts` | External API untuk Frontend |
+| Bisnis / Public Service Interface | `apps/server/src/modules/{feature}/service.ts` | Internal API untuk modul lain |
+| Skema TypeBox & DTOs | `apps/server/src/modules/{feature}/schema.ts` | Validasi input/output |
+| Skema tabel Drizzle | `apps/server/src/db/schema/{domain}.ts` | Dimiliki eksklusif oleh modul domain |
+| Migrasi SQL hasil generate | `apps/server/drizzle/` | Review sebelum apply |
+| Konfigurasi Better Auth & macro RBAC | `apps/server/src/lib/auth.ts`, `apps/server/src/plugins/` | Otentikasi & Otorisasi server-side |
+| Test server | `*.test.ts` di modul atau `apps/server/test/` | Automated unit/integration test |
+| Klien Eden Treaty | `apps/web/src/lib/api.ts` | Klien type-safe di frontend |
+| Halaman & layouts | `apps/web/src/routes/(dashboard)/dashboard/{role}/...` | SvelteKit pages |
+| Komponen UI domain | `apps/web/src/lib/components/` | Komponen modular |
+| Komponen shadcn-svelte | `apps/web/src/lib/components/ui/` | Primitif UI |
 
-Perintah yang relevan (setelah paket terkait terpasang):
+## 3. Implementasikan Kebutuhan Frontend (Anti AI-Slop & Whitelist Library)
 
-~~~bash
-bunx shadcn-svelte@latest add button card   # di apps/web; mengubah repo, lihat prosedur stack
-bunx drizzle-kit generate                   # di apps/server; review SQL yang dihasilkan
-bunx drizzle-kit migrate                    # hanya ke database yang diotorisasi
-~~~
+Frontend KONEKSA mengutamakan pengalaman pengguna (*user experience*) yang interaktif, profesional, dan responsif.
+- **Strict Library Whitelist**: Hanya gunakan `shadcn-svelte`, `Tailwind CSS v4`, `lucide-svelte`, `svelte-sonner`, `layerchart`, `@tanstack/svelte-table`, Native Svelte Transitions, dan `gsap`. Dilarang menginstal library UI tambahan tanpa izin PM.
+- **Standar Desain & Interaktivitas (Anti AI-Slop)**:
+  - *No Generic Cards*: Gunakan hover micro-interactions, border halus, dan visual hierarchy yang jelas.
+  - *No Silent Actions*: Setiap tombol submit harus memiliki loading state (spinner/disabled), dan menampilkan konfirmasi toast via `svelte-sonner`.
+  - *Interactive Empty States*: Sediakan icon tematik, deskripsi ramah, dan tombol aksi (CTA).
+  - *Animasi Halus*: Terapkan transisi masuk list data bertahap menggunakan GSAP atau Svelte transitions.
+  - *Lokalisasi*: Format mata uang Rupiah (`id-ID`) dan tanggal lokal Indonesia.
 
-## 3. Implementasikan kebutuhan
-
-Route tetap ringkas; service hanya untuk aturan bisnis yang memerlukannya.
-Validasi dengan skema `t` Elysia, otorisasi dengan macro RBAC + pemeriksaan ownership di service.
-UI memakai komponen shadcn-svelte, Tailwind v4 dan token proyek; baca
-[baseline](../design-system/BASELINE-DESIGN.md) dan [contoh UI](../design-system/FRONTEND-UI-EXAMPLES.md).
-Grafik memakai LayerChart, tabel memakai TanStack Table, animasi memakai Svelte Transitions.
+## 4. Database & Drizzle ORM
 
 Untuk database, baca [ERD kanonis](../analysis/RANCANGAN_ERD_KONEKSA.md) dan skema Drizzle:
 - Ubah skema TypeScript, lalu `drizzle-kit generate`; jangan menulis ulang migrasi yang sudah di `dev`.
 - Kolom baru pada tabel yang sudah berisi data harus nullable atau memiliki default yang sah.
 - Jaga foreign key dan riwayat (`ON DELETE RESTRICT` untuk data historis).
 - Transaksi, `SELECT ... FOR UPDATE` dan constraint mengikuti invariant ERD.
-- Jangan menjalankan migrasi terhadap data bersama/produksi tanpa otorisasi.
+- Jangan menjalankan migrasi terhadap data bersama/produksi tanpa otorisasi PM.
 
-Dependensi baru mengikuti [prosedur stack](../tech-stack/STACK-ADDITION-GUIDELINES.md).
+## 5. Verifikasi dan Serah Terima
 
-## 4. Verifikasi dan serah terima
-
-Ikuti [panduan testing](AGENT-UNIT-TESTING.md). Catat FR, perilaku yang berubah,
-route/halaman/test terkait, perintah dan hasil aktual pada laporan tugas/PR.
+Ikuti [panduan testing](AGENT-UNIT-TESTING.md). Sebelum commit atau membuat PR, jalankan:
+```bash
+bun run verify
+```
+Pastikan seluruh tahapan (`check`, `lint`, `test`, `build`) lulus 100% dengan **exit code 0**. Catat FR, perilaku yang berubah, dan bukti hasil verifikasi pada laporan tugas/PR.
 Perbarui dokumen kontrak bila terdampak; jangan membuat dokumen status baru per tugas.
 Jika pekerjaan terputus, tulis sisa langkah dan keputusan terbuka pada handoff chat/PR.

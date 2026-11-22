@@ -11,6 +11,7 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 
 | Kebutuhan | Acuan |
 |---|---|
+| **Aturan Utama AI Agent (Wajib Pre-reading, Anti AI-Slop, Modular Monolith)** | [AGENTS.md](../AGENTS.md), [GEMINI.md](../GEMINI.md) |
 | Lingkup 32 fitur / 64 FR | [PRD](PRD/PRD-KONEKSA-PLATFORM.md) |
 | Spesifikasi fitur baru | [Template PRD](PRD/PRD-TEMPLATE.md) |
 | Rancangan data dan invariant kanonis | [ERD](analysis/RANCANGAN_ERD_KONEKSA.md) |

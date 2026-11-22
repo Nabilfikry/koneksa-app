@@ -1,9 +1,18 @@
 {
   "name": "koneksa",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
+    "dev": "bun --filter '*' dev",
     "dev:web": "bun run --cwd apps/web dev",
-    "dev:server": "bun run --cwd apps/server dev"
+    "dev:server": "bun run --cwd apps/server dev",
+    "build": "bun run --cwd apps/web build",
+    "lint": "bun run --cwd apps/web lint",
+    "check": "bun run --cwd apps/web check && bun run --cwd apps/server check",
+    "format": "bun run --cwd apps/web format",
+    "test": "bun run --cwd apps/server test && bun run --cwd apps/web test",
+    "verify": "bun run check && bun run lint && bun run test && bun run build"
   }
 }

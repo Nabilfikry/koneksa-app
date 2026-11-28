@@ -22,7 +22,8 @@
     "format": "prettier --write .",
     "test": "tsc -p tsconfig.build.json && bun test dist/test/*.test.js",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsc -p tsconfig.build.json && bun dist/src/db/seed.run.js"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",

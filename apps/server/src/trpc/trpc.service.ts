@@ -12,6 +12,8 @@ import { OrganizationService } from "../modules/organization/organization.servic
 import { createPartnershipRouter } from "../modules/partnership/partnership.router.js";
 import { PartnershipService } from "../modules/partnership/partnership.service.js";
 import { PingService } from "../modules/ping/ping.service.js";
+import { createProposalRouter } from "../modules/proposal/proposal.router.js";
+import { ProposalService } from "../modules/proposal/proposal.service.js";
 import {
   protectedProcedure,
   publicProcedure,
@@ -25,6 +27,7 @@ function buildRouter(deps: {
   health: HealthService;
   mail: MailService;
   orgs: OrganizationService;
+  proposals: ProposalService;
   partnerships: PartnershipService;
   ping: PingService;
 }) {
@@ -63,6 +66,7 @@ function buildRouter(deps: {
     }),
 
     ...orgRouters,
+    proposal: createProposalRouter(deps.proposals),
     partnership: createPartnershipRouter(deps.partnerships),
 
     /** Contoh fondasi (dihapus pada branch cleanup). */
@@ -101,6 +105,7 @@ export class TrpcService {
     @Inject(HealthService) healthService: HealthService,
     @Inject(MailService) mailService: MailService,
     @Inject(OrganizationService) private readonly orgService: OrganizationService,
+    @Inject(ProposalService) proposalService: ProposalService,
     @Inject(PartnershipService) partnershipService: PartnershipService,
     @Inject(PingService) pingService: PingService
   ) {
@@ -108,6 +113,7 @@ export class TrpcService {
       health: healthService,
       mail: mailService,
       orgs: orgService,
+      proposals: proposalService,
       partnerships: partnershipService,
       ping: pingService,
     });

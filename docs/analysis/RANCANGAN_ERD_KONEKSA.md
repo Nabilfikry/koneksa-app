@@ -1,6 +1,6 @@
 # Rancangan ERD KONEKSA
 
-Ruang lingkup: **FR-01–FR-32 (32 Kelompok Fitur / 64 Functional Requirements)** sesuai Proposal PPL terbaru (revisi 13 November 2026) dan backlog Jira (`KSA`), menggunakan PostgreSQL, Drizzle ORM, dan Better Auth (backend Elysia + Bun).
+Ruang lingkup: **FR-01–FR-32 (32 Kelompok Fitur / 64 Functional Requirements)** sesuai Proposal PPL terbaru (revisi 13 November 2026) dan backlog Jira (`KSA`), menggunakan PostgreSQL, Drizzle ORM, dan Better Auth (backend NestJS + Fastify + tRPC).
 
 Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Repo saat ini dibangun ulang di atas stack baru, sehingga **belum ada skema Drizzle maupun migrasi**; tabel baseline **FR-01–FR-21** dan perluasan **FR-22–FR-32** diwujudkan bertahap melalui skema Drizzle di `apps/server/src/db/schema/` dan migrasi SQL di `apps/server/drizzle/`. Setelah migrasi masuk ke `dev`, perubahan berikutnya mengikuti prinsip *minimum additive schema* (migrasi baru tanpa mengubah migrasi lama). Selalu periksa skema, migrasi, kode, dan test untuk memastikan status implementasi aktual.
 
@@ -39,7 +39,7 @@ Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Repo saat ini di
   - Setiap tindakan administratif penting oleh Superadmin, perubahan status akun, pembuatan akun Pemda, keputusan verifikasi UMKM, keputusan seleksi peserta program, serta perubahan status kemitraan wajib dicatat secara *append-only* pada tabel **`audit_logs`** dengan identitas pelaksana (`actor_id`), waktu, modul, dan jenis aktivitas.
 
 ### 1.2 Pilihan Desain Best Practice (Reuse & Anti-Overengineering)
-- **Tanpa Tabel RBAC Kompleks**: Tidak menggunakan tabel `roles`, `permissions`, atau `model_has_roles`. Empat role tetap (`umkm`, `mitra`, `pemda`, `admin`) ditegakkan melalui kolom `users.role`, macro/guard RBAC Elysia, dan pemeriksaan kepemilikan pada service (server-side).
+- **Tanpa Tabel RBAC Kompleks**: Tidak menggunakan tabel `roles`, `permissions`, atau `model_has_roles`. Empat role tetap (`umkm`, `mitra`, `pemda`, `admin`) ditegakkan melalui kolom `users.role`, procedure RBAC tRPC (`protectedProcedure` / `roleProcedure`), dan pemeriksaan kepemilikan pada service NestJS (server-side).
 - **Soft Delete pada `users`**: Penghapusan akun menggunakan *soft delete* (`deleted_at`) agar FK historis (`RESTRICT`) pada transaksi, pergerakan stok, proposal, verifikasi, dan audit log tidak rusak.
 - **Autentikasi oleh Better Auth**: Tabel `users`, `sessions`, `accounts`, dan `verifications` mengikuti skema inti Better Auth (adapter Drizzle, `provider: "pg"`, `usePlural: true`). Kolom domain pada `users` (`role`, `account_status`, `phone`, `avatar_path`, `must_change_password`, `deleted_at`) didaftarkan sebagai `user.additionalFields`; field sensitif (`role`, `account_status`, `must_change_password`, `deleted_at`) memakai `input: false` agar tidak dapat diisi bebas oleh klien.
 - **Strategi Migrasi Bertahap**:
@@ -479,6 +479,6 @@ Setelah sebuah migrasi masuk ke `dev`, jangan mengedit atau menghapusnya; buat m
 
 ## 8. Acuan Implementasi Resmi
 - [Better Auth — Drizzle Adapter](https://www.better-auth.com/docs/adapters/drizzle) dan [Database & additionalFields](https://www.better-auth.com/docs/concepts/database): skema inti, `usePlural`, field tambahan, dan hooks.
-- [Better Auth — Integrasi Elysia](https://www.better-auth.com/docs/integrations/elysia): `mount(auth.handler)` dan macro sesi.
+- [Better Auth — Drizzle Adapter](https://www.better-auth.com/docs/adapters/drizzle): mounting `/api/auth/*` pada Fastify/NestJS dan resolusi sesi di konteks tRPC.
 - [Drizzle ORM — PostgreSQL](https://orm.drizzle.team/docs/get-started-postgresql), [Transactions](https://orm.drizzle.team/docs/transactions), dan [Migrations](https://orm.drizzle.team/docs/migrations).
 - [PostgreSQL — Explicit Locking (`SELECT ... FOR UPDATE`)](https://www.postgresql.org/docs/current/explicit-locking.html): penguncian baris untuk mutasi stok dan kuota program.

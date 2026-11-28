@@ -1,7 +1,7 @@
-# Spesifikasi Design Tokens — Koneksa Platform (Modern Bento + shadcn-svelte)
+# Spesifikasi Design Tokens — Koneksa Platform (Modern Bento + shadcn/ui)
 
 Dokumen ini adalah spesifikasi visual kanonis untuk seluruh developer dan AI coding agent.
-Proyek memakai **Tailwind CSS v4** dengan konfigurasi *CSS-first*: token didefinisikan di blok `@theme` (dan CSS variables shadcn-svelte di `:root`) pada berkas CSS global web — saat ini `apps/web/src/routes/layout.css`. **Tidak ada `tailwind.config.js`**. Periksa berkas CSS tersebut sebelum memakai token.
+Proyek memakai **Tailwind CSS v4** dengan konfigurasi *CSS-first*: token didefinisikan di blok `@theme inline` (dan CSS variables shadcn/ui di `:root`) pada berkas CSS global web — saat ini `apps/web/src/app/globals.css`. **Tidak ada `tailwind.config.js`**. Periksa berkas CSS tersebut sebelum memakai token.
 
 Nilai pada [`examples/tailwind.config.js`](examples/tailwind.config.js) dan [`examples/css/app.css`](examples/css/app.css) adalah referensi nilai warisan (format Tailwind v3); salin **nilainya** ke `@theme`, bukan formatnya. Contoh pemetaan:
 
@@ -17,7 +17,7 @@ Nilai pada [`examples/tailwind.config.js`](examples/tailwind.config.js) dan [`ex
 }
 ```
 
-Variabel semantik shadcn-svelte (`--background`, `--foreground`, `--primary`, `--border`, `--ring`, `--sidebar-*`, dst.) dipetakan ke nilai token di bawah agar komponen shadcn-svelte otomatis mengikuti palet Koneksa.
+Variabel semantik shadcn/ui (`--background`, `--foreground`, `--primary`, `--border`, `--ring`, `--sidebar-*`, dst.) dipetakan ke nilai token di bawah agar komponen shadcn/ui otomatis mengikuti palet Koneksa.
 
 ---
 
@@ -62,7 +62,7 @@ Variabel semantik shadcn-svelte (`--background`, `--foreground`, `--primary`, `-
 * **Info (Baru / Sistem)**:
   * Light: `#EFF6FF` | Base: `#0070F3` | Dark: `#1D4ED8`
 
-### 1.5 Sidebar Tokens (CSS variables shadcn-svelte di CSS global web)
+### 1.5 Sidebar Tokens (CSS variables shadcn/ui di CSS global web)
 * `--sidebar`: `#FFFFFF`
 * `--sidebar-foreground`: `#0F172A`
 * `--sidebar-primary`: `#4F46E5`

@@ -10,7 +10,7 @@ Seluruh pemodelan sistem menggunakan Visual Paradigm dengan notasi UML standar:
 
 1. **Use Case Diagram**: Memetakan interaksi **4 aktor utama terautentikasi** (`UMKM`, `Mitra Industri`, `Pemerintah Daerah`, `Superadmin / Admin`) dan **1 aktor pendukung** (`Pengunjung Publik`) terhadap **32 kelompok fitur (F01–F32 / 64 FR)**.
 2. **Activity Diagram**: Menggambarkan alur kerja prosedural bisnis lintas role (misal: Registrasi & Onboarding, Transaksi Penjualan Atomik, Siklus Proposal–Kesepakatan–Progres–Hasil Kemitraan, Pendaftaran & Undangan VIP Program, Verifikasi UMKM, Mediasi, serta Audit Trail).
-3. **Sequence Diagram**: Memvisualisasikan pertukaran pesan antar-layer (`Browser (Svelte) -> SvelteKit (load / form action) -> Eden Treaty -> Elysia Route + Macro Auth/RBAC (Better Auth) -> Validasi Skema t -> Service (Ownership, db.transaction & Audit Logger) -> Drizzle ORM -> PostgreSQL`).
+3. **Sequence Diagram**: Memvisualisasikan pertukaran pesan antar-layer (`Browser (React) -> Next.js (App Router / Server & Client Components) -> tRPC Client -> Fastify tRPC Router + Auth Context (Better Auth) -> Validasi Zod & Procedure RBAC -> NestJS Service (Ownership, db.transaction & Audit Logger) -> Drizzle ORM -> PostgreSQL`).
 4. **Entity-Relationship Diagram (ERD)** / **Class Diagram**: Menjelaskan entitas data relasional dan model domain (lihat [RANCANGAN_ERD_KONEKSA.md](RANCANGAN_ERD_KONEKSA.md) dan [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md)).
 
 ---
@@ -28,20 +28,20 @@ Seluruh pemodelan sistem menggunakan Visual Paradigm dengan notasi UML standar:
 
 #### Alur Utama (Main Success Scenario):
 1. Aktor membuka halaman [Fitur].
-2. Sistem memverifikasi autentikasi, role, dan kepemilikan resource di API Elysia, lalu SvelteKit merender halaman dengan data yang diizinkan.
+2. Next.js memuat halaman dan mengambil data via tRPC (`createServerTrpcClient` / `useQuery`), sementara server NestJS memverifikasi autentikasi, role, dan kepemilikan resource.
 3. Aktor mengisi formulir dan menekan tombol simpan/kirim.
-4. Sistem memvalidasi payload melalui skema `t` Elysia dan hak akses melalui macro RBAC serta pemeriksaan ownership pada service.
-5. Sistem menjalankan logika bisnis (menggunakan service dengan `db.transaction` + `SELECT ... FOR UPDATE` (`.for('update')`) untuk mutasi stok/kuota, serta pencatatan `audit_logs` untuk aksi administratif/keputusan penting).
-6. Sistem mengembalikan respons sukses; SvelteKit menampilkan umpan balik (toast/banner) atau mengarahkan ke halaman tujuan.
+4. tRPC memvalidasi input menggunakan skema Zod serta memeriksa hak akses lewat `protectedProcedure` / `roleProcedure`.
+5. Service NestJS menjalankan logika bisnis (`db.transaction` + `SELECT ... FOR UPDATE` (`.for('update')`) untuk mutasi stok/kuota, serta pencatatan `audit_logs` untuk aksi administratif/keputusan penting).
+6. Sistem mengembalikan respons sukses; Next.js menampilkan umpan balik (toast `sonner`/banner) atau mengarahkan ke halaman tujuan.
 
 #### Alur Alternatif (Alternative Flow):
 * **4a. Validasi Form Gagal**:
-  1. Sistem membatalkan mutasi dan mengembalikan HTTP 422 dengan `{ message, errors }`; form action SvelteKit meneruskannya lewat `fail(422, ...)`.
+  1. Sistem membatalkan mutasi dan mengembalikan error tRPC `BAD_REQUEST` dengan detail `zodError`.
   2. Antarmuka menampilkan pesan galat inline pada field terkait.
 * **4b. Otorisasi atau Kepemilikan Ditolak (`BR-01`)**:
-  1. Sistem menolak request dengan HTTP 403 Forbidden (atau 404 sesuai kebijakan privasi data).
+  1. Sistem menolak request dengan error tRPC `FORBIDDEN` (atau `NOT_FOUND` sesuai kebijakan privasi data).
 * **5a. Batas Kuota Terlampaui (`BR-10`) / Stok Tidak Cukup (`BR-02`)**:
-  1. Sistem melakukan rollback transaksi database dan mengembalikan HTTP 409.
+  1. Sistem melakukan rollback transaksi database dan mengembalikan error tRPC `CONFLICT`.
   2. Sistem menampilkan pesan kesalahan bisnis bahwa kuota kegiatan atau stok produk tidak mencukupi.
 ```
 

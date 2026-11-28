@@ -35,23 +35,23 @@ Untuk tata cara membuat skema dan migrasi, ikuti [panduan pengembangan fitur](..
 
 ### 3.1 Profil Usaha (`FR-04.1`, `KSA-15`)
 
-- `GET /api/v1/umkm/business-profile` mengembalikan profil milik akun UMKM yang login, daftar kategori, dan `identityLocked`. Identitas terkunci jika profil pernah memiliki pengajuan verifikasi berstatus `approved`.
-- `PUT /api/v1/umkm/business-profile` membuat atau memperbarui satu profil milik akun dalam satu transaksi dengan penguncian baris. Payload hanya nama, kategori, deskripsi, alamat, kecamatan, kelurahan, dan telepon usaha.
+- `umkm.businessProfile.get` mengembalikan profil milik akun UMKM yang login, daftar kategori, dan `identityLocked`. Identitas terkunci jika profil pernah memiliki pengajuan verifikasi berstatus `approved`.
+- `umkm.businessProfile.upsert` membuat atau memperbarui satu profil milik akun dalam satu transaksi dengan penguncian baris. Payload hanya nama, kategori, deskripsi, alamat, kecamatan, kelurahan, dan telepon usaha.
 - UI mengunci nama, kategori, dan alamat sesuai `identityLocked`; pemeriksaan server tetap berlaku. Pengaturan publikasi/kebutuhan usaha berada pada FR terpisah.
 
 ### 3.2 Katalog dan Arsip Produk (`FR-05.1`, `FR-05.2`, `KSA-19`)
 
-- `GET /api/v1/umkm/products` menampilkan produk milik akun UMKM, dengan pencarian nama (`search`, maksimal 150 karakter), filter `status=active|archived|all` (default `active`), dan paginasi 12 produk. Ringkasan jumlah selalu mencakup katalog milik sendiri, terlepas dari filter.
-- `POST /api/v1/umkm/products` dan `PUT /api/v1/umkm/products/:id` menerima `name` (maks. 150), `description` (opsional, maks. 10.000), `unit` (maks. 50), serta 1–50 `variants`. Setiap varian memiliki `variant_key`, `selling_price` (≥ 0, `NUMERIC(15,2)`), `low_stock_threshold` (integer 0–2.147.483.647), dan opsional `sku`, `size`, `color`. Gunakan `default` untuk produk tanpa varian ukuran/warna.
+- `umkm.products.list` menampilkan produk milik akun UMKM, dengan pencarian nama (`search`, maksimal 150 karakter), filter `status=active|archived|all` (default `active`), dan paginasi 12 produk. Ringkasan jumlah selalu mencakup katalog milik sendiri, terlepas dari filter.
+- `umkm.products.create` dan `umkm.products.update` menerima `name` (maks. 150), `description` (opsional, maks. 10.000), `unit` (maks. 50), serta 1–50 `variants`. Setiap varian memiliki `variant_key`, `selling_price` (≥ 0, `NUMERIC(15,2)`), `low_stock_threshold` (integer 0–2.147.483.647), dan opsional `sku`, `size`, `color`. Gunakan `default` untuk produk tanpa varian ukuran/warna.
 - `business_id` ditentukan dari akun login, bukan dari payload. Harga memakai `product_variants.selling_price`; tidak ada kolom `umkm_id`, `products.price`, atau `is_active`.
-- Akses hanya untuk UMKM aktif, email terverifikasi, dan tidak wajib ganti password. Produk akun lain → `404`. Akun tanpa profil usaha dapat membaca keadaan kosong, tetapi tidak dapat membuat produk.
+- Akses hanya untuk UMKM aktif, email terverifikasi, dan tidak wajib ganti password. Produk akun lain → `NOT_FOUND`. Akun tanpa profil usaha dapat membaca keadaan kosong, tetapi tidak dapat membuat produk.
 - Penyimpanan produk + varian atomik (`db.transaction`). Pembaruan mengunci produk lalu varian (`.for('update')`), mempertahankan ID varian dan saldo stok. Nama varian tersimpan tidak dapat diganti; varian baru boleh ditambah, varian lama tidak dihapus lewat form. Stok varian baru selalu nol; barang masuk dicatat lewat restock.
-- `POST /api/v1/umkm/products/:id/archive` mengisi `products.archived_at` secara idempoten di bawah penguncian produk. Produk arsip tidak dapat diedit atau direstock. Tidak ada penghapusan produk/varian, mutasi saldo, atau perubahan snapshot `sale_items` dan ledger `stock_movements`.
+- `umkm.products.archive` mengisi `products.archived_at` secara idempoten di bawah penguncian produk. Produk arsip tidak dapat diedit atau direstock. Tidak ada penghapusan produk/varian, mutasi saldo, atau perubahan snapshot `sale_items` dan ledger `stock_movements`.
 - Pemilihan varian untuk transaksi baru wajib menolak produk/varian arsip dan kepemilikan lain, lalu memeriksa ulang status di dalam transaksi dengan urutan lock produk → varian.
 
 ### 3.3 Restock (`FR-06.1`, `KSA-20`)
 
-- `GET /api/v1/umkm/inventory` menampilkan stok varian aktif dan riwayat perubahan stok milik akun UMKM. Daftar stok dan riwayat dipaginasi terpisah (`stockPage`, `historyPage`); riwayat produk/varian arsip tetap tersedia.
-- `POST /api/v1/umkm/inventory/:variantId/restocks` menerima `quantity` (bilangan bulat positif) dan `notes` (opsional, maks. 2.000 karakter). Role UMKM aktif dan kepemilikan diperiksa di server; produk/varian arsip tidak menerima restock.
+- `umkm.inventory.list` menampilkan stok varian aktif dan riwayat perubahan stok milik akun UMKM. Daftar stok dan riwayat dipaginasi terpisah (`stockPage`, `historyPage`); riwayat produk/varian arsip tetap tersedia.
+- `umkm.inventory.restock` menerima `variantId`, `quantity` (bilangan bulat positif), dan `notes` (opsional, maks. 2.000 karakter). Role UMKM aktif dan kepemilikan diperiksa di server; produk/varian arsip tidak menerima restock.
 - Service mengunci produk lalu varian dengan `SELECT ... FOR UPDATE` di dalam `db.transaction`. Penambahan saldo dan pembuatan ledger `type = 'restock'` dilakukan atomik; `performed_by`, `product_variant_id`, dan `quantity_delta` ditentukan server. Kegagalan membatalkan seluruh perubahan.
 - Saldo akhir dibatasi maksimal `2.147.483.647` (kolom `INTEGER`). Perilaku penguncian diverifikasi pada PostgreSQL test terisolasi.

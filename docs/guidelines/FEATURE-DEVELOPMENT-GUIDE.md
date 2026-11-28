@@ -10,48 +10,48 @@ Buat hanya berkas yang dibutuhkan. Pola berikut bukan checklist membuat semua la
 Telusuri:
 1. **Scope & AC**: Baca FR terkait di [PRD](../PRD/PRD-KONEKSA-PLATFORM.md) dan pastikan business rules (15 BR) terpenuhi.
 2. **Data & Invariant**: Cek entitas, relasi, dan constraint di [ERD](../analysis/RANCANGAN_ERD_KONEKSA.md).
-3. **API & RBAC**: Telusuri route Elysia → guard/validasi → service → skema Drizzle → klien Eden Treaty → SvelteKit (+page.svelte) → automated test.
-4. **Izin & Aktor**: Nyatakan aktor, izin (role + ownership), input, hasil, validasi dan failure mode.
+3. **API & RBAC**: Telusuri procedure tRPC → guard `protectedProcedure` / `roleProcedure` + validasi Zod → service NestJS → skema Drizzle → klien tRPC di Next.js (`@/lib/trpc/*`) → halaman App Router → automated test.
+4. **Izin & Aktor**: Nyatakan aktor, izin (role + ownership), input, hasil, validasi, dan failure mode.
 
-## 2. Struktur Arsitektur Monolith Modular (Backend)
+## 2. Struktur Arsitektur Modular Monolith (NestJS + tRPC)
 
 Backend menerapkan arsitektur **Modular Monolith** dengan pola **Dual Interface**:
-- **External HTTP Interface**: Sub-router Elysia (`apps/server/src/modules/{feature}/index.ts`) dengan prefix `/v1/{feature}` dan validasi TypeBox `t.Object` untuk diakses SvelteKit via Eden Treaty.
-- **Internal Public Service Interface**: Service class (`apps/server/src/modules/{feature}/service.ts`) yang diekspor untuk dipanggil oleh modul backend lain.
-- **Isolasi Database**: Modul lain **DILARANG** melakukan query/mutasi langsung ke tabel milik modul lain. Akses data antar-modul wajib melalui Public Service Interface milik modul pemilik domain.
+- **External API Interface**: Sub-router & procedure tRPC (`{feature}.router.ts` / `TrpcService`) dengan validasi Zod untuk diakses Next.js via `AppRouter`. Endpoint HTTP standar hanya `/api/health` dan `/api/auth/*` (Better Auth).
+- **Internal NestJS Provider Interface**: `@Injectable() <Feature>Service` yang diekspor dari `<Feature>Module` agar dapat di-inject oleh modul backend lain.
+- **Isolasi Database**: Modul lain **DILARANG** melakukan query/mutasi langsung ke tabel milik modul lain. Akses data lintas domain wajib melalui provider service modul pemilik domain.
 
 | Tanggung Jawab | Lokasi Berkas | Keterangan |
 |---|---|---|
-| Route, guard & validasi fitur | `apps/server/src/modules/{feature}/index.ts` | External API untuk Frontend |
-| Bisnis / Public Service Interface | `apps/server/src/modules/{feature}/service.ts` | Internal API untuk modul lain |
-| Skema TypeBox & DTOs | `apps/server/src/modules/{feature}/schema.ts` | Validasi input/output |
+| Modul & DI NestJS | `apps/server/src/modules/{feature}/{feature}.module.ts` | Deklarasi providers & exports |
+| Logika bisnis & provider publik | `apps/server/src/modules/{feature}/{feature}.service.ts` | Internal API antar-modul & transaksi Drizzle |
+| Router tRPC & skema Zod | `apps/server/src/modules/{feature}/{feature}.router.ts` | External API untuk Frontend |
 | Skema tabel Drizzle | `apps/server/src/db/schema/{domain}.ts` | Dimiliki eksklusif oleh modul domain |
 | Migrasi SQL hasil generate | `apps/server/drizzle/` | Review sebelum apply |
-| Konfigurasi Better Auth & macro RBAC | `apps/server/src/lib/auth.ts`, `apps/server/src/plugins/` | Otentikasi & Otorisasi server-side |
-| Test server | `*.test.ts` di modul atau `apps/server/test/` | Automated unit/integration test |
-| Klien Eden Treaty | `apps/web/src/lib/api.ts` | Klien type-safe di frontend |
-| Halaman & layouts | `apps/web/src/routes/(dashboard)/dashboard/{role}/...` | SvelteKit pages |
-| Komponen UI domain | `apps/web/src/lib/components/` | Komponen modular |
-| Komponen shadcn-svelte | `apps/web/src/lib/components/ui/` | Primitif UI |
+| Better Auth & RBAC | `apps/server/src/auth/auth.service.ts`, `roles.ts` | Otentikasi & otorisasi server-side |
+| Test server | `*.test.ts` di `apps/server/test/` atau modul | Automated unit/integration test |
+| Klien tRPC & Auth | `apps/web/src/lib/trpc/`, `apps/web/src/lib/auth/client.ts` | Klien type-safe di frontend |
+| Halaman & layouts | `apps/web/src/app/(dashboard)/dashboard/{role}/...` | Next.js App Router pages |
+| Komponen UI domain | `apps/web/src/components/` | Komponen modular |
+| Komponen shadcn/ui | `apps/web/src/components/ui/` | Primitif UI berbasis `radix-ui` |
 
 ## 3. Implementasikan Kebutuhan Frontend (Anti AI-Slop & Whitelist Library)
 
 Frontend KONEKSA mengutamakan pengalaman pengguna (*user experience*) yang interaktif, profesional, dan responsif.
-- **Strict Library Whitelist**: Hanya gunakan `shadcn-svelte`, `Tailwind CSS v4`, `lucide-svelte`, `svelte-sonner`, `layerchart`, `@tanstack/svelte-table`, Native Svelte Transitions, dan `gsap`. Dilarang menginstal library UI tambahan tanpa izin PM.
+- **Strict Library Whitelist**: Hanya gunakan `shadcn/ui` (`radix-ui`), `Tailwind CSS v4`, `lucide-react`, `sonner`, `recharts`, `@tanstack/react-table`, `motion`, dan `tRPC` + `@tanstack/react-query`. Dilarang menginstal library UI tambahan tanpa izin PM.
 - **Standar Desain & Interaktivitas (Anti AI-Slop)**:
   - *No Generic Cards*: Gunakan hover micro-interactions, border halus, dan visual hierarchy yang jelas.
-  - *No Silent Actions*: Setiap tombol submit harus memiliki loading state (spinner/disabled), dan menampilkan konfirmasi toast via `svelte-sonner`.
-  - *Interactive Empty States*: Sediakan icon tematik, deskripsi ramah, dan tombol aksi (CTA).
-  - *Animasi Halus*: Terapkan transisi masuk list data bertahap menggunakan GSAP atau Svelte transitions.
-  - *Lokalisasi*: Format mata uang Rupiah (`id-ID`) dan tanggal lokal Indonesia.
+  - *No Silent Actions*: Setiap tombol submit harus memiliki loading state (spinner/disabled), dan menampilkan konfirmasi toast via `sonner`.
+  - *Interactive Empty States*: Gunakan `EmptyState` dengan ikon Lucide, deskripsi ramah, dan tombol aksi (CTA).
+  - *Animasi Halus*: Terapkan transisi ringan dengan `motion/react` atau CSS transitions dengan menghormati `prefers-reduced-motion`.
+  - *Lokalisasi*: Format mata uang Rupiah (`formatRupiah` `id-ID`) dan tanggal lokal Indonesia (`formatDateId`).
 
 ## 4. Database & Drizzle ORM
 
 Untuk database, baca [ERD kanonis](../analysis/RANCANGAN_ERD_KONEKSA.md) dan skema Drizzle:
-- Ubah skema TypeScript, lalu `drizzle-kit generate`; jangan menulis ulang migrasi yang sudah di `dev`.
+- Ubah skema TypeScript, lalu `drizzle-kit generate`; jangan menulis ulang migrasi yang sudah di `dev`/`main`.
 - Kolom baru pada tabel yang sudah berisi data harus nullable atau memiliki default yang sah.
 - Jaga foreign key dan riwayat (`ON DELETE RESTRICT` untuk data historis).
-- Transaksi, `SELECT ... FOR UPDATE` dan constraint mengikuti invariant ERD.
+- Transaksi, `SELECT ... FOR UPDATE`, dan constraint mengikuti invariant ERD.
 - Jangan menjalankan migrasi terhadap data bersama/produksi tanpa otorisasi PM.
 
 ## 5. Verifikasi dan Serah Terima

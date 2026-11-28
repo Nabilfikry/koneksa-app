@@ -2,8 +2,8 @@
 
 Panduan ini berlaku untuk stack NestJS + Fastify + tRPC (`apps/server`) dan Next.js App Router (`apps/web`).
 Status runner saat ini:
-- `apps/server`: `tsc -p tsconfig.build.json && node --test dist/test/*.test.js` (termasuk unit test RBAC/ownership, endpoint HTTP/tRPC, serta integrasi PostgreSQL + Better Auth ketika `TEST_DATABASE_URL` lokal/CI tersedia).
-- `apps/web`: `node --experimental-strip-types --test test/*.test.ts` untuk contract test `AppRouter`, ditambah `tsc --noEmit`, Prettier + ESLint, dan `next build`.
+- `apps/server`: `tsc -p tsconfig.build.json && bun test dist/test/*.test.js` (termasuk unit test RBAC/ownership, endpoint HTTP/tRPC, serta integrasi PostgreSQL + Better Auth ketika `TEST_DATABASE_URL` lokal/CI tersedia).
+- `apps/web`: `bun test test/*.test.ts` untuk contract test `AppRouter`, ditambah `tsc --noEmit`, Prettier + ESLint, dan `next build`.
 
 ## Pilih cakupan berdasarkan perilaku
 

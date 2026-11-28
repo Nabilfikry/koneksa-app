@@ -12,13 +12,15 @@
     }
   },
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsc -p tsconfig.build.json && bun run --parallel dev:watch dev:serve",
+    "dev:watch": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "dev:serve": "bun --watch dist/src/main.js",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "check": "tsc --noEmit",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
-    "test": "tsc -p tsconfig.build.json && node --test dist/test/*.test.js",
+    "test": "tsc -p tsconfig.build.json && bun test dist/test/*.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

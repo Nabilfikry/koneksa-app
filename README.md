@@ -125,7 +125,7 @@ bun run verify
 Perintah `verify` menjalankan seluruh rantai verifikasi kualitas secara berurutan:
 1. `bun run check`: Compile kontrak server (`apps/server`) dan `tsc --noEmit` pada `apps/web`.
 2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint pada server & web.
-3. `bun run test`: Eksekusi automated test server (`node --test`) & contract test frontend.
+3. `bun run test`: Eksekusi automated test server & contract test frontend via `bun test`.
 4. `bun run build`: Build production server (`tsc`) dan frontend (`next build`).
 
 Perintah satuan:

@@ -61,7 +61,7 @@ koneksa-app/
 | Drizzle ORM & PostgreSQL | `drizzle-orm@^0.45.4`, `drizzle-kit@^0.31.11`, `postgres@^4.1.1` | `DbService` + skema auth baseline (`users`, `sessions`, `accounts`, `verifications`) |
 | Better Auth | `better-auth@^1.7.28` | Mounted di `/api/auth/*`, `role` restriction `FR-01.1`, session & RBAC teruji di PostgreSQL |
 | UI & Visualisasi | Tailwind CSS v4, `radix-ui`, `recharts`, `@tanstack/react-table`, `motion`, `lucide-react`, `sonner` | Token & komponen dasar terpasang |
-| CI & Testing | `.github/workflows/ci.yml`, `node --test`, ESLint, Prettier | Lulus `bun run verify` |
+| CI & Testing | `.github/workflows/ci.yml`, `bun test`, ESLint, Prettier | Lulus `bun run verify` |
 
 ### Belum diimplementasikan (ruang lingkup pengembangan fitur berikutnya)
 
@@ -75,7 +75,7 @@ koneksa-app/
 bun install                 # dari root repo
 bun run dev                 # jalankan Next.js (:3000) & NestJS (:4000)
 bun run dev:web             # Next.js dev server (apps/web)
-bun run dev:server          # NestJS + tsx watch (apps/server)
+bun run dev:server          # NestJS compile watch + bun --watch (apps/server)
 bun run check               # build kontrak server + tsc --noEmit web
 bun run lint                # prettier --check + eslint di server & web
 bun run test                # automated tests server & web

@@ -5,7 +5,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "bun --filter '*' dev",
+    "dev": "bun run --parallel dev:server dev:web",
     "dev:web": "bun run --cwd apps/web dev",
     "dev:server": "bun run --cwd apps/server dev",
     "build": "bun run --cwd apps/server build && bun run --cwd apps/web build",

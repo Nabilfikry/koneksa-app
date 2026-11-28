@@ -110,6 +110,6 @@ Sebelum menyatakan pekerjaan selesai atau mengajukan commit/PR:
 2. Pastikan seluruh tahapan lulus dengan **exit code 0**:
    - `bun run check`: Build kontrak server (`apps/server`) & typecheck TypeScript `apps/web`.
    - `bun run lint`: Prettier check & ESLint pada server dan web.
-   - `bun run test`: Automated test server (`node --test`) & kontrak web.
+   - `bun run test`: Automated test server (`bun test` pada `dist/test/`) & contract test web.
    - `bun run build`: Build production server (`tsc`) & web (`next build`).
 3. Gunakan standar **Conventional Commits** untuk riwayat commit git (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).

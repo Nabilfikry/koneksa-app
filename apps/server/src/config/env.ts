@@ -8,6 +8,10 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32).default("koneksa-dev-secret-key-at-least-32-chars-long"),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:4000"),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  /** Origin web yang dibuka pengguna; dipakai untuk tautan di email verifikasi/reset. */
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  /** `log` = email ditulis ke console + outbox dev (belum ada provider nyata). */
+  MAIL_TRANSPORT: z.enum(["log"]).default("log"),
   AWS_ENDPOINT_URL_S3: z.string().optional(),
   AWS_REGION: z.string().default("ap-southeast-1"),
   AWS_ACCESS_KEY_ID: z.string().optional(),

@@ -1,21 +1,31 @@
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 import { assertAuthenticated, assertRole, type Role, type SessionUser } from "../auth/roles.js";
+import type { organizations } from "../db/schema/index.js";
+import { TransitionError } from "../modules/partnership/partnership.state.js";
+
+export type OrgRow = typeof organizations.$inferSelect;
 
 export interface TrpcContext {
   user: SessionUser | null;
   sessionId: string | null;
   headers: Headers;
+  /** Memuat organisasi milik user login (lazy, sekali per request). */
+  loadOrg: () => Promise<OrgRow | null>;
 }
 
 export const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    // Detail database/stack tidak pernah dikirim ke client.
+    const isInternal = error.code === "INTERNAL_SERVER_ERROR";
     return {
       ...shape,
+      message: isInternal ? "Terjadi kesalahan pada server. Coba lagi." : shape.message,
       data: {
         ...shape.data,
+        stack: undefined,
         zodError: error.cause instanceof ZodError ? error.cause.flatten().fieldErrors : null,
       },
     };
@@ -23,16 +33,21 @@ export const t = initTRPC.context<TrpcContext>().create({
 });
 
 export const router = t.router;
-export const publicProcedure = t.procedure;
 
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+/** TransitionError dari state machine -> 409 CONFLICT dengan pesan yang jelas. */
+const mapDomainErrors = t.middleware(async ({ next }) => {
+  const res = await next();
+  if (!res.ok && res.error.cause instanceof TransitionError) {
+    throw new TRPCError({ code: "CONFLICT", message: res.error.cause.message });
+  }
+  return res;
+});
+
+export const publicProcedure = t.procedure.use(mapDomainErrors);
+
+export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   assertAuthenticated(ctx.user);
-  return next({
-    ctx: {
-      ...ctx,
-      user: ctx.user,
-    },
-  });
+  return next({ ctx: { ...ctx, user: ctx.user } });
 });
 
 export function roleProcedure(allowedRoles: readonly Role[]) {
@@ -41,3 +56,35 @@ export function roleProcedure(allowedRoles: readonly Role[]) {
     return next({ ctx });
   });
 }
+
+/** UMKM/Mitra dengan profil organisasi; `ctx.org` dipakai untuk semua filter kepemilikan. */
+export const orgProcedure = roleProcedure(["umkm", "mitra"]).use(async ({ ctx, next }) => {
+  const org = await ctx.loadOrg();
+  if (!org) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Lengkapi profil organisasi terlebih dahulu.",
+    });
+  }
+  return next({ ctx: { ...ctx, org } });
+});
+
+/** Aksi yang terlihat pihak lain (publikasi, proposal) mensyaratkan email terverifikasi. */
+export const verifiedOrgProcedure = orgProcedure.use(({ ctx, next }) => {
+  if (!ctx.user.emailVerified) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Verifikasi email Anda terlebih dahulu untuk melakukan aksi ini.",
+    });
+  }
+  return next();
+});
+
+export const umkmProcedure = orgProcedure.use(({ ctx, next }) => {
+  if (ctx.org.type !== "umkm") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Fitur ini khusus akun UMKM." });
+  }
+  return next();
+});
+
+export const pemdaProcedure = roleProcedure(["pemda", "admin"]);

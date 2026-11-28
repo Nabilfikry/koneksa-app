@@ -1,27 +1,52 @@
 {
   "name": "server",
   "version": "1.0.0",
+  "private": true,
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
   "scripts": {
-    "dev": "bun run --watch src/index.ts",
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/main.js",
     "check": "tsc --noEmit",
-    "test": "bun test",
+    "lint": "prettier --check . && eslint .",
+    "format": "prettier --write .",
+    "test": "tsc -p tsconfig.build.json && node --test dist/test/*.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@elysiajs/cors": "^1.4.3",
-    "better-auth": "^1.7.27",
+    "@fastify/cors": "^11.0.0",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "@trpc/server": "^11.32.2",
+    "better-auth": "^1.7.28",
     "drizzle-orm": "^0.45.4",
-    "elysia": "latest",
-    "postgres": "^4.1.1"
+    "fastify": "^5.12.8",
+    "postgres": "^4.1.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "superjson": "^2.2.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1",
-    "bun-types": "latest",
+    "@eslint/js": "^9.39.0",
+    "@trpc/client": "^11.32.2",
+    "@types/node": "^24.19.4",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^6.0.3"
+    "eslint": "^9.39.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
   }
 }

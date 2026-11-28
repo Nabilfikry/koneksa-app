@@ -1,15 +1,30 @@
-# Elysia with Bun runtime
+# KONEKSA Backend (NestJS + Fastify + tRPC)
 
-## Getting Started
-To get started with this template, simply paste this command into your terminal:
-```bash
-bun create elysia ./elysia-example
-```
+Backend API KONEKSA menggunakan **NestJS** dengan HTTP adapter **Fastify**, **tRPC** untuk komunikasi internal Next.js ↔ NestJS, **Drizzle ORM** (PostgreSQL), dan **Better Auth**.
 
-## Development
-To start the development server run:
+## Perintah
+
 ```bash
+# Development server (watch mode pada port 4000)
 bun run dev
+
+# Build TypeScript ke dist/
+bun run build
+
+# Jalankan hasil build produksi
+bun run start
+
+# Typecheck & lint
+bun run check
+bun run lint
+
+# Jalankan automated test (set TEST_DATABASE_URL untuk integrasi Postgres)
+bun run test
 ```
 
-Open http://localhost:3000/ with your browser to see the result.
+Endpoint HTTP standar:
+
+- `GET /` — Status API
+- `GET /api/health` — Health check & konektivitas database
+- `/api/auth/*` — Endpoint Better Auth (sign-up, sign-in, sign-out, get-session)
+- `/trpc/*` — Router tRPC (`AppRouter`)

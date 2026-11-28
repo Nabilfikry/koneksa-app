@@ -1,64 +1,45 @@
 # Pengujian dan bukti penyelesaian
 
-Panduan ini berlaku untuk stack Bun + Elysia (server) dan SvelteKit (web).
-Status runner saat ini: **server belum memiliki test** (script `test` masih placeholder) dan
-**web belum memiliki Vitest/Playwright**. Menambah test pertama di server memakai `bun test`
-bawaan Bun (tidak perlu dependensi baru); menambah Vitest/Playwright di web memerlukan
-[evaluasi stack](../tech-stack/STACK-ADDITION-GUIDELINES.md).
+Panduan ini berlaku untuk stack NestJS + Fastify + tRPC (`apps/server`) dan Next.js App Router (`apps/web`).
+Status runner saat ini:
+- `apps/server`: `tsc -p tsconfig.build.json && node --test dist/test/*.test.js` (termasuk unit test RBAC/ownership, endpoint HTTP/tRPC, serta integrasi PostgreSQL + Better Auth ketika `TEST_DATABASE_URL` lokal/CI tersedia).
+- `apps/web`: `node --experimental-strip-types --test test/*.test.ts` untuk contract test `AppRouter`, ditambah `tsc --noEmit`, Prettier + ESLint, dan `next build`.
 
 ## Pilih cakupan berdasarkan perilaku
 
-- **Test API/integrasi (server)**: route, autentikasi, RBAC, kepemilikan data, validasi dan
-  persistensi. Panggil app langsung dengan `app.handle(new Request(...))` atau klien Eden
-  `treaty(app)` tanpa membuka port.
-- **Unit test**: fungsi/perhitungan murni tanpa database (mis. kalkulasi total, aturan status).
-- Tambah/perbarui regression test untuk keputusan bisnis yang berubah, happy path dan
-  failure mode bernilai tinggi: input invalid (422), akses pihak lain (403/404), stok/kuota
-  boundary (409), rollback, atau submit berulang bila terkait.
-- Jangan membuat test yang menyalin logika ke badan test. Assertion harus memanggil
-  kode aplikasi dan memeriksa hasil yang dapat diamati.
-- Gunakan Arrange–Act–Assert dan helper fixture/seed sesuai konvensi test sekitar.
-- Jangan menguji ulang framework/library atau menambah assertion hanya untuk menaikkan jumlah test.
+- **Test API/integrasi (server)**: jalankan `createNestApp({ logger: false })` pada port ephemeral (`await app.listen(0, "127.0.0.1")`) lalu uji HTTP (`/api/health`, `/api/auth/*`) serta `createTRPCClient<AppRouter>` untuk autentikasi, RBAC, ownership, validasi Zod, dan persistensi.
+- **Unit test**: fungsi/perhitungan murni tanpa database (mis. helper guard `assertAuthenticated`, `assertRole`, `assertOwnership`, kalkulasi total).
+- Tambah/perbarui regression test untuk keputusan bisnis yang berubah, happy path dan failure mode bernilai tinggi: input invalid (`BAD_REQUEST` / `zodError`), belum login (`UNAUTHORIZED`), akses pihak lain (`FORBIDDEN` / `NOT_FOUND`), stok/kuota boundary (`CONFLICT`), atau rollback transaksi.
+- Jangan membuat test yang menyalin logika ke badan test. Assertion harus memanggil kode aplikasi dan memeriksa hasil yang dapat diamati.
+- Gunakan pola Arrange–Act–Assert dan helper fixture/seed sesuai konvensi test sekitar.
 
-## Backend (apps/server)
+## Backend (`apps/server`)
 
-~~~bash
-# Saat iterasi: file yang terdampak
-bun test src/modules/products/products.test.ts
+```bash
+# Jalankan unit & integration test server (set TEST_DATABASE_URL untuk Postgres)
+TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/koneksa_test" bun run --cwd apps/server test
 
-# Pemeriksaan akhir perubahan perilaku backend/skema
-bun test
+# Typecheck & lint
+bun run --cwd apps/server check
+bun run --cwd apps/server lint
+```
 
-# Type check
-bunx tsc --noEmit
-~~~
+Test yang menyentuh database memakai **PostgreSQL test terisolasi** (mis. service Postgres pada CI atau database lokal `koneksa_test` via `TEST_DATABASE_URL`) dengan struktur tabel yang sama seperti produksi. Jangan menjalankan test atau reset skema terhadap database development bersama/produksi. Perilaku transaksi, `SELECT ... FOR UPDATE`, constraint, dan race condition hanya terbukti pada PostgreSQL sungguhan, bukan mock.
 
-Jalankan affected tests sebelum perubahan untuk mengetahui baseline, lalu sesudahnya.
-Test yang menyentuh database memakai **PostgreSQL test terisolasi** (mis. container Docker
-atau database `koneksa_test` terpisah via `DATABASE_URL` khusus test) dengan migrasi Drizzle
-yang sama seperti produksi. Jangan menjalankan test atau reset skema terhadap database
-development bersama/produksi. Perilaku transaksi, `SELECT ... FOR UPDATE`, constraint dan
-race condition hanya terbukti pada PostgreSQL sungguhan, bukan mock.
+## Frontend dan browser (`apps/web`)
 
-## Frontend dan browser (apps/web)
+```bash
+bun run --cwd apps/web check     # tsc --noEmit (setelah server build)
+bun run --cwd apps/web lint      # prettier --check + eslint
+bun run --cwd apps/web test      # contract test AppRouter
+bun run --cwd apps/web build     # next build
+```
 
-~~~bash
-bun run check     # svelte-check + type check
-bun run lint      # prettier --check + eslint
-bun run build     # vite build
-~~~
-
-Perubahan perilaku UI memerlukan test server terkait (bila menyentuh API), `check`, `build`
-dan pemeriksaan browser. Jangan menjalankan `vitest`/`playwright` sebagai langkah standar
-sebelum runner tersebut dipasang. Uji input/error/loading, keyboard/focus dan viewport yang
-relevan (termasuk 375px). Build sukses hanya membuktikan kompilasi, bukan interaksi UI.
+Perubahan perilaku UI memerlukan test server terkait (bila menyentuh tRPC/auth), `bun run verify`, dan pemeriksaan browser. Uji input/error/loading, keyboard/focus, dan viewport responsif (termasuk 375px). Build sukses hanya membuktikan kompilasi, bukan interaksi UI.
 
 ## Dokumentasi, layout dan kegagalan
 
-Dokumentasi/instruksi saja: review diff, cek tautan lokal/path/perintah dan konsistensi.
-Layout/copy saja: `check`, `build` dan inspeksi browser; tidak memerlukan test logika baru.
+Dokumentasi/instruksi saja: review diff, cek tautan lokal/path/perintah, dan konsistensi.
+Layout/copy saja: `bun run verify` dan inspeksi browser.
 
-Periksa exit code, jumlah test, serta error/skip. Jangan mengubah ekspektasi
-atau melewati test hanya untuk mendapatkan hijau. Pisahkan failure baseline dari regresi.
-Jika prasyarat tidak tersedia (mis. PostgreSQL test belum ada), laporkan pemeriksaan yang
-terblokir dan langkah lanjut. Tidak boleh mengklaim seluruh pemeriksaan lulus jika belum dijalankan.
+Periksa exit code, jumlah test, serta error/skip. Jangan mengubah ekspektasi atau melewati test hanya untuk mendapatkan hijau. Jika prasyarat tidak tersedia (mis. `TEST_DATABASE_URL` lokal tidak diset), laporkan test yang ter-skip dan langkah lanjut. Tidak boleh mengklaim seluruh pemeriksaan lulus jika belum dijalankan.

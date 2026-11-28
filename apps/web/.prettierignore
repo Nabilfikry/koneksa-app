@@ -1,9 +1,6 @@
-# Package Managers
-package-lock.json
-pnpm-lock.yaml
-yarn.lock
+.next
+out
+build
+node_modules
+next-env.d.ts
 bun.lock
-bun.lockb
-
-# Miscellaneous
-/static/

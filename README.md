@@ -4,8 +4,8 @@
 
 ## Tim Pengembang (Techcomfest 2027)
 
-- **Nabil Fikry Khaidar** — Fullstack Developer
 - **Hilmiyah Nafisah** — Project Manager
+- **Nabil Fikry Khaidar** — Fullstack Developer
 - **Raissa Athaya Putri** — UI/UX Designer
 
 ---
@@ -14,20 +14,21 @@
 
 | Layer | Teknologi |
 |---|---|
-| **Monorepo** | Bun Workspaces |
-| **Frontend** | SvelteKit, Svelte 5 (Runes), TypeScript |
-| **Backend** | Elysia.js, Bun |
+| **Monorepo** | Bun Workspaces (package manager) |
+| **Frontend** | Next.js (App Router), React, TypeScript |
+| **Backend** | NestJS, Node.js (HTTP Adapter: Fastify) |
+| **API Communication** | tRPC + TanStack Query |
 | **Database** | PostgreSQL |
 | **ORM** | Drizzle ORM |
 | **Authentication** | Better Auth |
 | **Authorization** | Server-side RBAC + Ownership |
 | **Styling** | Tailwind CSS v4 |
-| **UI Components** | shadcn-svelte |
-| **Charts** | LayerChart |
+| **UI Components** | shadcn/ui (`radix-ui`) |
+| **Charts** | Recharts |
 | **Data Tables** | TanStack Table |
-| **Animation** | Svelte Transitions (GSAP opsional) |
-| **API Integration** | Eden Treaty (`@elysiajs/eden`) |
-| **Testing** | Bun Test, Svelte Check, ESLint, Prettier |
+| **Animation** | Motion (`motion/react`) |
+| **Icons** | Lucide React |
+| **Testing & Lint** | `node --test`, `tsc`, ESLint, Prettier |
 | **Deployment** | Docker, VPS |
 
 ---
@@ -38,23 +39,27 @@
 koneksa-app/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml               # GitHub Actions CI Quality Gate
+│       └── ci.yml               # GitHub Actions CI Quality Gate (Postgres + Node 24 + Bun)
 ├── apps/
-│   ├── server/                  # Backend API (Elysia.js + Bun + Drizzle + Better Auth)
+│   ├── server/                  # Backend API (NestJS + Fastify + tRPC + Drizzle + Better Auth)
 │   │   ├── src/
-│   │   │   ├── config/          # Environment configuration
-│   │   │   ├── db/              # Database connection & Drizzle schemas
-│   │   │   ├── lib/             # Better Auth instance
-│   │   │   ├── modules/         # Domain-based modular routes (health, ping, etc.)
-│   │   │   ├── plugins/         # Elysia plugins (auth, roles)
-│   │   │   └── index.ts         # Elysia server entrypoint & Type export
+│   │   │   ├── auth/            # Better Auth service & RBAC/ownership helpers
+│   │   │   ├── config/          # Zod-validated environment configuration
+│   │   │   ├── db/              # DbService & Drizzle schemas
+│   │   │   ├── modules/         # Domain-based NestJS modules (health, ping, etc.)
+│   │   │   ├── trpc/            # tRPC setup, context, procedures, and AppRouter
+│   │   │   ├── app.bootstrap.ts # NestJS + Fastify + Better Auth + tRPC bootstrapper
+│   │   │   ├── app.module.ts    # Root NestJS module
+│   │   │   ├── index.ts         # Type-only AppRouter export for apps/web
+│   │   │   └── main.ts          # Server entrypoint
 │   │   ├── test/                # Backend automated unit & integration tests
 │   │   └── drizzle.config.ts    # Drizzle Kit configuration
-│   └── web/                     # Frontend App (SvelteKit + Svelte 5 + shadcn-svelte)
+│   └── web/                     # Frontend App (Next.js App Router + React + shadcn/ui)
 │       ├── src/
-│       │   ├── lib/             # Components, API treaty client, utils
-│       │   └── routes/          # SvelteKit route groups: (public), (auth), (dashboard)
-│       └── test/                # Frontend automated tests (Eden Treaty integration test)
+│       │   ├── app/             # Next.js route groups: (public), (auth), (dashboard)
+│       │   ├── components/      # UI primitives (ui/), layouts/, domain components
+│       │   └── lib/             # tRPC client/server, Better Auth client, formatters
+│       └── test/                # Frontend contract tests
 ├── docs/                        # Dokumentasi arsitektur, PRD (64 FR), ERD, Panduan tim
 ├── package/                     # Folder paket lokal (dipertahankan untuk kebutuhan modul lokal)
 ├── package.json                 # Monorepo root scripts & workspaces config
@@ -66,15 +71,15 @@ koneksa-app/
 
 ## Prasyarat Environment
 
-- **Bun**: v1.2.0 atau lebih baru (direkomendasikan v1.4.x)
-- **Node.js**: v20+ (opsional untuk tooling kompatibilitas)
-- **PostgreSQL**: v15+ (lokal atau Docker)
+- **Node.js**: v22+ atau v24 LTS (runtime untuk NestJS & Next.js)
+- **Bun**: v1.2+ (direkomendasikan v1.4.x, package manager & workspace runner)
+- **PostgreSQL**: v15+ (lokal atau Docker; `postgres:17` pada CI)
 
 ---
 
 ## Panduan Setup Awal
 
-1. **Clone repository dan install dependensi**:
+1. **Install dependensi dari root repository**:
    ```bash
    bun install
    ```
@@ -85,13 +90,13 @@ koneksa-app/
      cd apps/server
      cp .env.example .env
      ```
-     Sesuaikan `DATABASE_URL`, `BETTER_AUTH_SECRET`, dan `BETTER_AUTH_URL`.
+     Sesuaikan `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`http://localhost:4000`), dan `CORS_ORIGIN` (`http://localhost:3000`).
    - Salin environment variable frontend:
      ```bash
      cd ../web
-     cp .env.example .env
+     cp .env.example .env.local
      ```
-     Sesuaikan `PUBLIC_API_URL` (default: `http://localhost:3000`).
+     Sesuaikan `NEXT_PUBLIC_API_URL` dan `BACKEND_INTERNAL_URL` (default: `http://localhost:4000`).
 
 ---
 
@@ -101,9 +106,11 @@ Jalankan perintah dari **root folder** repository:
 
 | Kebutuhan | Perintah | Keterangan |
 |---|---|---|
-| **Frontend + Backend** | `bun run dev` | Menjalankan SvelteKit (:5173) & Elysia (:3000) bersamaan |
-| **Frontend saja** | `bun run dev:web` | Menjalankan SvelteKit di `http://localhost:5173` |
-| **Backend saja** | `bun run dev:server` | Menjalankan Elysia di `http://localhost:3000` |
+| **Frontend + Backend** | `bun run dev` | Menjalankan Next.js (:3000) & NestJS (:4000) bersamaan |
+| **Frontend saja** | `bun run dev:web` | Menjalankan Next.js di `http://localhost:3000` |
+| **Backend saja** | `bun run dev:server` | Menjalankan NestJS Fastify di `http://localhost:4000` |
+
+Next.js meneruskan `/api/auth/*`, `/trpc/*`, dan `/api/health` secara dinamis di runtime melalui Route Handler proxy ke server NestJS agar cookie sesi Better Auth bekerja same-origin di lokal.
 
 ---
 
@@ -116,64 +123,47 @@ bun run verify
 ```
 
 Perintah `verify` menjalankan seluruh rantai verifikasi kualitas secara berurutan:
-1. `bun run check`: Pemeriksaan tipe TypeScript pada server dan SvelteKit diagnostics pada web.
-2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint.
-3. `bun run test`: Eksekusi automated unit test server & integration test frontend.
-4. `bun run build`: Memastikan aplikasi frontend dan backend sukses di-compile tanpa error.
+1. `bun run check`: Compile kontrak server (`apps/server`) dan `tsc --noEmit` pada `apps/web`.
+2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint pada server & web.
+3. `bun run test`: Eksekusi automated test server (`node --test`) & contract test frontend.
+4. `bun run build`: Build production server (`tsc`) dan frontend (`next build`).
 
 Perintah satuan:
-- `bun run check` — TypeScript & Svelte diagnostics
-- `bun run lint` — Linter & Prettier check
+- `bun run check` — Build tipe server & typecheck web
+- `bun run lint` — Prettier check & ESLint
 - `bun run format` — Auto-format source code
-- `bun run test` — Menjalankan `bun test` pada seluruh workspace
-- `bun run build` — Build production frontend & backend
+- `bun run test` — Menjalankan test server & web (set `TEST_DATABASE_URL` untuk integrasi Postgres)
+- `bun run build` — Build production server & web
 
 ---
 
 ## Panduan Pengembangan Developer
 
 ### 1. Di mana Menambahkan Page Baru?
-Lokasi: `apps/web/src/routes/`
-- **Halaman Publik**: Tambahkan pada route group `apps/web/src/routes/(public)/` (misal: `about/+page.svelte`, `program/+page.svelte`).
-- **Autentikasi**: Tambahkan pada route group `apps/web/src/routes/(auth)/`.
+Lokasi: `apps/web/src/app/`
+- **Halaman Publik**: Tambahkan pada route group `apps/web/src/app/(public)/` (misal: `about/page.tsx`, `program/page.tsx`).
+- **Autentikasi**: Tambahkan pada route group `apps/web/src/app/(auth)/`.
 - **Dashboard per Role**:
-  - UMKM: `apps/web/src/routes/(dashboard)/dashboard/umkm/`
-  - Mitra Industri: `apps/web/src/routes/(dashboard)/dashboard/mitra/`
-  - Pemerintah Daerah: `apps/web/src/routes/(dashboard)/dashboard/pemda/`
-  - Superadmin: `apps/web/src/routes/(dashboard)/dashboard/admin/`
+  - UMKM: `apps/web/src/app/(dashboard)/dashboard/umkm/`
+  - Mitra Industri: `apps/web/src/app/(dashboard)/dashboard/mitra/`
+  - Pemerintah Daerah: `apps/web/src/app/(dashboard)/dashboard/pemda/`
+  - Superadmin: `apps/web/src/app/(dashboard)/dashboard/admin/`
 
 ### 2. Di mana Menambahkan Reusable Component Baru?
-Lokasi: `apps/web/src/lib/components/`
-- Komponen domain/aplikasi: Buat di `apps/web/src/lib/components/` (misal: `ProductCard.svelte`, `KpiMetric.svelte`).
-- Komponen UI dasar shadcn: Tambahkan via CLI shadcn atau simpan di `apps/web/src/lib/components/ui/`.
-- Import komponen menggunakan alias `$lib/components/...`.
+Lokasi: `apps/web/src/components/`
+- Komponen domain/aplikasi: Buat di `apps/web/src/components/` (misal: `StatCard.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`).
+- Komponen UI dasar shadcn/ui: Simpan di `apps/web/src/components/ui/`.
+- Import komponen menggunakan alias `@/components/...`.
 
-### 3. Di mana Menambahkan Endpoint API Baru?
+### 3. Di mana Menambahkan Fitur / Endpoint tRPC Baru?
 Lokasi: `apps/server/src/modules/`
-- Buat folder domain baru di `apps/server/src/modules/<nama-fitur>/index.ts`.
-- Daftarkan modul ke router utama di `apps/server/src/index.ts`.
-- Tipe API otomatis diekspor melalui `export type App = typeof app;` dan langsung terbaca secara end-to-end type-safe pada frontend melalui Eden Treaty (`$lib/api`).
+- Buat folder domain baru di `apps/server/src/modules/<nama-fitur>/` (`<fitur>.module.ts`, `<fitur>.service.ts`, `<fitur>.router.ts`).
+- Daftarkan modul ke `AppModule` (`apps/server/src/app.module.ts`) dan gabungkan router-nya di `TrpcService` (`apps/server/src/trpc/trpc.service.ts`).
+- Tipe `AppRouter` di `apps/server/src/index.ts` otomatis dibaca secara end-to-end type-safe oleh Next.js via `@/lib/trpc/client` dan `@/lib/trpc/server`.
 
 ### 4. Di mana Menambahkan Test Baru?
-- **Backend Tests**: Tambahkan file `.test.ts` di folder `apps/server/test/` (misal: `apps/server/test/<fitur>.test.ts`).
-- **Frontend / Integration Tests**: Tambahkan file `.test.ts` di folder `apps/web/test/`.
-- Jalankan via `bun test` atau `bun run test`.
-
-### 5. Penggunaan Eden Treaty di Frontend
-Gunakan helper klien typed yang sudah dikonfigurasi:
-```svelte
-<script lang="ts">
-  import { api } from '$lib/api';
-
-  async function loadData() {
-    // Memiliki autocompletion dan type-checking penuh dari backend Elysia
-    const { data, error } = await api.api.v1.ping.get();
-    if (!error) {
-      console.log(data.message);
-    }
-  }
-</script>
-```
+- **Backend Tests**: Tambahkan file `*.test.ts` di `apps/server/test/` atau di modul terkait.
+- **Frontend / Contract Tests**: Tambahkan file `*.test.ts` di `apps/web/test/`.
 
 ---
 
@@ -181,5 +171,4 @@ Gunakan helper klien typed yang sudah dikonfigurasi:
 
 1. **Prinsip Ponytail**: Utamakan solusi paling sederhana yang menyelesaikan masalah, hindari overengineering dan wrapper yang tidak dibutuhkan.
 2. **Database Migrations**: Jangan menjalankan migrasi langsung ke production atau mengubah schema tanpa persetujuan Project Manager (PM) dan analisis ERD kanonis.
-3. **Git Workflow**: Jangan melakukan direct commit atau push ke branch `main`. Gunakan feature branch (`feat/nama-fitur`) dan ajukan PR dengan status CI lolos (`bun run verify`).
-4. **Aturan AI Coding Agent**: Wajib membaca dokumentasi kanonis di `docs/` sebelum implementasi, mematuhi whitelist library frontend (anti AI-slop dengan interaktivitas tinggi), dan menerapkan arsitektur backend Modular Monolith (Dual Interface) sesuai panduan di [AGENTS.md](./AGENTS.md) dan [GEMINI.md](./GEMINI.md).
+3. **Git Workflow**: Jangan melakukan direct commit atau push ke branch `main` tanpa otorisasi. Gunakan feature branch (`feat/nama-fitur`) dan pastikan CI lolos (`bun run verify`).

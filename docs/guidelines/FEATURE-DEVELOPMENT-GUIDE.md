@@ -30,7 +30,7 @@ Backend menerapkan arsitektur **Modular Monolith** dengan pola **Dual Interface*
 | Better Auth & RBAC | `apps/server/src/auth/auth.service.ts`, `roles.ts` | Otentikasi & otorisasi server-side |
 | Test server | `*.test.ts` di `apps/server/test/` atau modul | Automated unit/integration test |
 | Klien tRPC & Auth | `apps/web/src/lib/trpc/`, `apps/web/src/lib/auth/client.ts` | Klien type-safe di frontend |
-| Halaman & layouts | `apps/web/src/app/(dashboard)/dashboard/{role}/...` | Next.js App Router pages |
+| Halaman & layouts | `apps/web/src/app/app/...` (UMKM/Mitra), `apps/web/src/app/pemda/...` (Pemda) | Next.js App Router pages |
 | Komponen UI domain | `apps/web/src/components/` | Komponen modular |
 | Komponen shadcn/ui | `apps/web/src/components/ui/` | Primitif UI berbasis `radix-ui` |
 

@@ -4,6 +4,17 @@ import postgres from "postgres";
 import { env, loadEnv } from "../config/env.js";
 import * as schema from "./schema/index.js";
 
+export type Db = PostgresJsDatabase<typeof schema>;
+export type DbTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** Koneksi biasa atau transaksi; dipakai method service yang bisa ikut transaksi modul lain. */
+export type DbExecutor = Db | DbTx;
+
+/** Kode error PostgreSQL unique_violation. */
+export function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } };
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
 @Injectable()
 export class DbService implements OnModuleDestroy {
   readonly client: postgres.Sql;

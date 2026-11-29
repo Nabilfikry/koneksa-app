@@ -59,20 +59,17 @@ describe("NestJS + Fastify + tRPC Foundation", () => {
     assert.equal(typeof body.database.connected, "boolean");
   });
 
-  it("tRPC ping.hello returns greeting via NestJS DI", async () => {
-    const res = await client.ping.hello.query({ name: "Bandung" });
-    assert.equal(res.message, "Halo Bandung, KONEKSA NestJS + tRPC aktif");
-    assert.ok(res.timestamp);
+  it("tRPC validates input with Zod and returns BAD_REQUEST", async () => {
+    await assert.rejects(
+      () => client.directory.search.query({ page: 0 }),
+      (err: unknown) => err instanceof TRPCClientError && err.data?.code === "BAD_REQUEST"
+    );
   });
 
-  it("tRPC ping.echo echoes valid text and rejects empty input", async () => {
-    const ok = await client.ping.echo.mutate({ text: "Halo KONEKSA" });
-    assert.equal(ok.received, "Halo KONEKSA");
-    assert.equal(ok.length, 12);
-
+  it("Pemda monitoring rejects unauthenticated caller", async () => {
     await assert.rejects(
-      () => client.ping.echo.mutate({ text: "" }),
-      (err: unknown) => err instanceof TRPCClientError && err.data?.code === "BAD_REQUEST"
+      () => client.monitoring.summary.query(),
+      (err: unknown) => err instanceof TRPCClientError && err.data?.code === "UNAUTHORIZED"
     );
   });
 

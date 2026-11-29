@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDownLeft, ArrowUpRight, FileText, Inbox, Search, Send } from "lucide-react";
+import { EmptyState } from "@/components/koneksa/EmptyState";
+import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
+import { PageHeader } from "@/components/koneksa/PageHeader";
+import { ProposalActions } from "@/components/koneksa/ProposalActions";
+import { StatusBadge } from "@/components/koneksa/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  COLLAB_TYPE_LABEL,
+  PROPOSAL_STATUSES,
+  PROPOSAL_TONE,
+  proposalLabel,
+  type ProposalStatus,
+} from "@/lib/domain";
+import { timeAgo } from "@/lib/format";
+import { useTRPC } from "@/lib/trpc/client";
+import { cn } from "@/lib/utils";
+
+type Box = "inbox" | "outbox" | "all";
+
+export function ProposalsView({ orgType }: { orgType: "umkm" | "mitra" }) {
+  const trpc = useTRPC();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const box = (
+    ["inbox", "outbox", "all"].includes(params.get("box") ?? "") ? params.get("box") : "all"
+  ) as Box;
+  const statusParam = params.get("status");
+  const status = PROPOSAL_STATUSES.includes(statusParam as ProposalStatus)
+    ? (statusParam as ProposalStatus)
+    : undefined;
+  const list = useQuery(trpc.proposal.list.queryOptions({ box, status }));
+
+  const setParam = (k: string, v: string | null) => {
+    const sp = new URLSearchParams(params.toString());
+    if (v) sp.set(k, v);
+    else sp.delete(k);
+    router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Proposal Kolaborasi"
+        description="Hanya penerima yang dapat menerima atau menolak; pengirim dapat menarik proposal yang masih menunggu."
+        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Proposal" }]}
+        actions={
+          <Button asChild>
+            <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
+              <Send /> Kirim proposal baru
+            </Link>
+          </Button>
+        }
+      />
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Tabs value={box} onValueChange={(v) => setParam("box", v === "all" ? null : v)}>
+          <TabsList>
+            <TabsTrigger value="all">Semua</TabsTrigger>
+            <TabsTrigger value="inbox">
+              <ArrowDownLeft /> Masuk
+            </TabsTrigger>
+            <TabsTrigger value="outbox">
+              <ArrowUpRight /> Keluar
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div
+          className="flex scrollbar-none gap-2 overflow-x-auto"
+          role="group"
+          aria-label="Filter status"
+        >
+          {[undefined, ...PROPOSAL_STATUSES].map((s) => (
+            <button
+              key={s ?? "all"}
+              onClick={() => setParam("status", s ?? null)}
+              aria-pressed={status === s}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
+                status === s
+                  ? "bg-primary text-white"
+                  : "bg-card text-ink-muted shadow-card hover:text-primary"
+              )}
+            >
+              {s ? proposalLabel(s) : "Semua status"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {list.isLoading ? (
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
+        </div>
+      ) : list.data?.length ? (
+        <ul className="flex flex-col gap-3">
+          {list.data.map((p) => {
+            const counterpart = p.direction === "inbox" ? p.sender : p.receiver;
+            return (
+              <li
+                key={p.id}
+                className="rounded-xl bg-card p-4 shadow-card transition hover:shadow-raised sm:p-5 dark:border dark:border-hairline"
+              >
+                <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                  <Link
+                    href={`/app/proposal/${p.id}`}
+                    className="group flex min-w-0 flex-1 items-start gap-3"
+                  >
+                    <OrgAvatar name={counterpart?.name ?? "?"} logoUrl={counterpart?.logoUrl} />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
+                        {p.direction === "inbox" ? (
+                          <ArrowDownLeft className="size-3.5 text-success" aria-hidden="true" />
+                        ) : (
+                          <ArrowUpRight className="size-3.5 text-primary" aria-hidden="true" />
+                        )}
+                        {p.direction === "inbox" ? "Dari" : "Ke"} {counterpart?.name}
+                      </p>
+                      <p className="mt-0.5 truncate font-semibold text-ink group-hover:text-primary">
+                        {p.title}
+                      </p>
+                      <p className="mt-0.5 text-sm text-ink-muted">
+                        {COLLAB_TYPE_LABEL[p.type]}
+                        {p.needTitle ? ` · ${p.needTitle}` : ""} · {timeAgo(p.createdAt)}
+                      </p>
+                    </div>
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                    <StatusBadge tone={PROPOSAL_TONE[p.status]}>
+                      {proposalLabel(p.status)}
+                    </StatusBadge>
+                    <ProposalActions
+                      id={p.id}
+                      direction={p.direction}
+                      status={p.status}
+                      counterpartName={counterpart?.name ?? "pihak lain"}
+                    />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={box === "inbox" ? Inbox : FileText}
+          title={
+            box === "inbox"
+              ? "Belum ada proposal masuk"
+              : box === "outbox"
+                ? "Belum ada proposal terkirim"
+                : "Belum ada proposal"
+          }
+          description={
+            orgType === "umkm"
+              ? "Publikasikan kebutuhan agar Mitra menemukan Anda, atau kirim proposal langsung ke Mitra."
+              : "Cari UMKM berdasarkan kebutuhannya, lalu kirim proposal dari halaman profilnya."
+          }
+          action={
+            <Button asChild variant="soft">
+              <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
+                <Search /> {orgType === "umkm" ? "Cari Mitra" : "Cari UMKM"}
+              </Link>
+            </Button>
+          }
+        />
+      )}
+    </>
+  );
+}

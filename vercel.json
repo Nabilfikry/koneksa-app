@@ -18,7 +18,8 @@
     },
     "api": {
       "root": "apps/server",
-      "entrypoint": "dist/src/main.js",
+      "framework": "nestjs",
+      "entrypoint": "src/main.ts",
       "installCommand": "cd ../.. && bun install --frozen-lockfile",
       "buildCommand": "bun run build"
     }

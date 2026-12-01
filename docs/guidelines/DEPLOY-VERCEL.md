@@ -18,7 +18,7 @@ web (SSR, getMe di layout) ──binding BACKEND_INTERNAL_URL──► api   (ja
 
 Konfigurasi ada di [`vercel.json`](../../vercel.json):
 
-- Service `api` menjalankan hasil build `tsc` (`dist/src/main.js`). Route NestJS tetap
+- Service `api` memakai framework `nestjs` dengan entrypoint `src/main.ts` (`apps/server`). Route NestJS tetap
   `/trpc`, `/api/auth/*`, dan `/api/health`; Vercel meneruskan path asli tanpa mengubahnya.
 - Service `web` membangun `apps/server` terlebih dahulu karena mengimpor tipe `AppRouter`.
 - `BACKEND_INTERNAL_URL` **disuntikkan oleh binding**; jangan diisi manual di Vercel.

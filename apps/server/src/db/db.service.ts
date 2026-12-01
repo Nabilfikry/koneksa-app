@@ -23,9 +23,15 @@ export class DbService implements OnModuleDestroy {
   constructor() {
     const currentEnv = loadEnv();
     const url = process.env.TEST_DATABASE_URL || currentEnv.DATABASE_URL || env.DATABASE_URL;
+    // Di Vercel setiap instance function punya pool sendiri; pool kecil + pooler Neon
+    // mencegah koneksi database habis saat banyak instance berjalan bersamaan.
+    const serverless = Boolean(process.env.VERCEL);
     this.client = postgres(url, {
-      max: currentEnv.NODE_ENV === "production" ? 20 : 5,
-      connect_timeout: currentEnv.NODE_ENV === "test" ? 2 : 5,
+      max: serverless ? 3 : currentEnv.NODE_ENV === "production" ? 20 : 5,
+      connect_timeout: currentEnv.NODE_ENV === "test" ? 2 : 10,
+      idle_timeout: serverless ? 20 : undefined,
+      // PgBouncer (URL "-pooler" Neon) mode transaksi: hindari named prepared statement.
+      prepare: !url.includes("-pooler"),
     });
     this.db = drizzle(this.client, { schema });
   }

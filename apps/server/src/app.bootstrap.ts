@@ -6,7 +6,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppModule } from "./app.module.js";
 import { AuthService } from "./auth/auth.service.js";
-import { env } from "./config/env.js";
+import { env, vercelOrigins } from "./config/env.js";
 import { TrpcService } from "./trpc/trpc.service.js";
 
 export interface BootstrapOptions {
@@ -21,7 +21,7 @@ export async function createNestApp(
   });
 
   const allowedOrigins = Array.from(
-    new Set([env.CORS_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000"])
+    new Set([env.CORS_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000", ...vercelOrigins()])
   );
 
   app.enableCors({

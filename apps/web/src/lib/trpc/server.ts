@@ -4,12 +4,7 @@ import { cookies } from "next/headers";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
 import type { AppRouter } from "server";
-
-function getBackendUrl() {
-  return (
-    process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-  );
-}
+import { backendUrl } from "@/lib/backend-url";
 
 /**
  * Server-side tRPC client for Next.js Server Components and Route Handlers.
@@ -22,7 +17,7 @@ export async function createServerTrpcClient() {
   return createTRPCClient<AppRouter>({
     links: [
       httpBatchLink({
-        url: `${getBackendUrl()}/trpc`,
+        url: backendUrl("trpc"),
         transformer: superjson,
         headers() {
           return cookieHeader ? { cookie: cookieHeader } : {};

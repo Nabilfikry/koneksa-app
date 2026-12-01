@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { env } from "../config/env.js";
+import { env, vercelOrigins } from "../config/env.js";
 import { DbService } from "../db/db.service.js";
 import * as schema from "../db/schema/index.js";
 import { MailService } from "../modules/mail/mail.service.js";
@@ -26,6 +26,8 @@ function createBetterAuth(db: DbService["db"], mail: MailService) {
       "http://localhost:3000",
       "http://127.0.0.1:3000",
       env.BETTER_AUTH_URL,
+      // URL production, branch, dan deployment Vercel (preview) ikut dipercaya.
+      ...vercelOrigins(),
     ])
   );
 

@@ -1,20 +1,14 @@
 import type { NextRequest } from "next/server";
-
-function getBackendBaseUrl(): string {
-  return (
-    process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
-  );
-}
+import { backendUrl } from "@/lib/backend-url";
 
 /**
- * Runtime HTTP proxy to the NestJS + Fastify backend.
+ * Runtime HTTP proxy to the NestJS + Fastify backend (dipakai saat development lokal).
+ * Di Vercel Services, `/trpc/*` dan `/api/auth/*` diarahkan langsung ke service `api`
+ * oleh rewrites sehingga proxy ini tidak dilalui.
  * Preserves cookies, Set-Cookie headers, method, query string, and body.
  */
 export async function proxyToBackend(request: NextRequest): Promise<Response> {
-  const targetUrl = new URL(
-    `${request.nextUrl.pathname}${request.nextUrl.search}`,
-    getBackendBaseUrl()
-  );
+  const targetUrl = backendUrl(`${request.nextUrl.pathname}${request.nextUrl.search}`);
 
   const forwardHeaders = new Headers();
   request.headers.forEach((value, key) => {

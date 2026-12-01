@@ -6,6 +6,7 @@ import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import superjson from "superjson";
 import type { AppRouter } from "server";
+import { backendUrl } from "@/lib/backend-url";
 
 export const { TRPCProvider, useTRPC, useTRPCClient } = createTRPCContext<AppRouter>();
 
@@ -42,9 +43,7 @@ function getTrpcUrl() {
   if (typeof window !== "undefined") {
     return "/trpc";
   }
-  const internalUrl =
-    process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-  return `${internalUrl}/trpc`;
+  return backendUrl("trpc");
 }
 
 export function TRPCReactProvider({ children }: { children: ReactNode }) {

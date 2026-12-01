@@ -26,7 +26,7 @@ Snapshot diperiksa 28 November 2026. Konfirmasi lagi sebelum memakai API sebuah 
 | 16 | Icons | Lucide React | `lucide-react` |
 | 17 | Monorepo | Bun Workspaces | Package manager & orkestrasi script (`bun install`, `bun run ...`) |
 | 18 | Containerization | Docker | Dockerfile per app + Docker Compose (web, server, postgres) |
-| 19 | Deployment | VPS | Reverse proxy satu domain atau Route Handler proxy runtime: `/api/auth/*`, `/trpc/*`, `/api/health` → server |
+| 19 | Deployment | Vercel Services (satu project, satu domain) · alternatif VPS | `vercel.json`: rewrites `/trpc/*`, `/api/auth/*`, `/api/health` → service `api`; sisanya → `web`. Panduan: [DEPLOY-VERCEL.md](../guidelines/DEPLOY-VERCEL.md) |
 | 20 | CI | GitHub Actions | `.github/workflows/ci.yml` (Postgres 17, Node 24, Bun) |
 | 21 | Design & Management | Figma, Visual Paradigm, Jira (`KSA`) | Alat desain, pemodelan UML, dan pelacakan tugas |
 

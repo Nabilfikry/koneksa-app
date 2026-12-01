@@ -25,6 +25,7 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 | Pola data fetching, cache, dan performa navigasi | [Laporan optimasi navigasi](reports/OPTIMASI-NAVIGASI.md) |
 | Verifikasi | [Testing](guidelines/AGENT-UNIT-TESTING.md) |
 | Commit, push dan PR | [Git workflow](guidelines/GIT-WORKFLOW.md) |
+| Deploy ke Vercel (web + API satu project) | [Deploy Vercel](guidelines/DEPLOY-VERCEL.md) |
 | Stack aktif dan keterbatasan | [Stack](tech-stack/CURRENT-STACK.md) |
 | Dependensi baru | [Prosedur stack](tech-stack/STACK-ADDITION-GUIDELINES.md) |
 

@@ -15,7 +15,7 @@ Sebelum menulis, mengubah, atau merancang kode (frontend, backend, skema databas
 
 | Kebutuhan Tugas | Dokumen yang WAJIB Dibaca Terlebih Dahulu | Hal yang Harus Dipastikan |
 |---|---|---|
-| **Fitur & Logika Bisnis** | [`docs/PRD/PRD-KONEKSA-PLATFORM.md`](docs/PRD/PRD-KONEKSA-PLATFORM.md)<br>[`docs/PRD/PRD-TEMPLATE.md`](docs/PRD/PRD-TEMPLATE.md) | Nomor FR (64 FR), Business Rules (15 BR), Acceptance Criteria, aktor/role yang terlibat. |
+| **Fitur & Logika Bisnis** | [`docs/PRD/KONEKSA-CORE-MVP.md`](docs/PRD/KONEKSA-CORE-MVP.md) (lingkup aktif)<br>[`docs/PRD/PRD-KONEKSA-PLATFORM.md`](docs/PRD/PRD-KONEKSA-PLATFORM.md)<br>[`docs/PRD/PRD-TEMPLATE.md`](docs/PRD/PRD-TEMPLATE.md) | Nomor FR (64 FR), Business Rules (15 BR), Acceptance Criteria, aktor/role yang terlibat. |
 | **Database & Skema Data** | [`docs/analysis/RANCANGAN_ERD_KONEKSA.md`](docs/analysis/RANCANGAN_ERD_KONEKSA.md)<br>[`docs/analysis/DATABASE-SCHEMA.md`](docs/analysis/DATABASE-SCHEMA.md) | Relasi entitas, tipe data kolom, foreign key, nullability, invariant, soft delete. |
 | **API & Hak Akses (RBAC)** | [`docs/analysis/API-SPECIFICATION-GUIDE.md`](docs/analysis/API-SPECIFICATION-GUIDE.md)<br>[`docs/analysis/SYSTEM-ANALYST-GUIDELINES.md`](docs/analysis/SYSTEM-ANALYST-GUIDELINES.md) | Struktur router tRPC, validasi skema Zod, procedure RBAC (`umkm`, `mitra`, `pemda`, `admin`), dan ownership check. |
 | **UI & Styling Frontend** | [`docs/design-system/BASELINE-DESIGN.md`](docs/design-system/BASELINE-DESIGN.md)<br>[`docs/design-system/DESIGN-TOKENS.md`](docs/design-system/DESIGN-TOKENS.md)<br>[`docs/design-system/FRONTEND-UI-EXAMPLES.md`](docs/design-system/FRONTEND-UI-EXAMPLES.md)<br>[`docs/design-system/STYLING.md`](docs/design-system/STYLING.md) | Komponen shadcn/ui yang dipakai, CSS variables/tokens, hierarki visual, mobile responsiveness. |
@@ -32,7 +32,7 @@ Frontend KONEKSA dibangun di atas **Next.js (App Router) + React + TypeScript**.
 - **UI Primitives & Components**: `shadcn/ui` (`@/components/ui/*`) berbasis `radix-ui`.
   *Gunakan komponen resmi shadcn/ui (Button, Dialog, Card, DropdownMenu, Input, Label, Table, Avatar, dll.). Dilarang membuat tombol atau modal custom manual yang menduplikasi fungsi shadcn/ui.*
 - **Styling**: `Tailwind CSS v4`, `class-variance-authority`, `clsx`, `tailwind-merge`.
-  *Gunakan token semantik KONEKSA (`primary`, `secondary`, `accent`, `muted`, `destructive`, `border`, `ring`, `canvas`, `hairline`, `ink`).*
+  *Gunakan token semantik KONEKSA acuan MaterialM (`primary`, `lightprimary`, `secondary`, `success`, `warning`, `error`, `info` beserta varian `light*`/`*-emphasis`, `muted`, `canvas`, `card`, `hairline`, `ink`, `ink-muted`, `ink-subtle`). Lihat `docs/design-system/DESIGN-TOKENS.md`.*
 - **Icons**: `lucide-react`.
 - **Feedback & Notifikasi**: `sonner` (`toast.success()`, `toast.error()`, `toast.loading()`, `toast.promise()`).
 - **Data Visualization & Charts**: `recharts`. Apache ECharts bersifat opsional hanya jika diinstruksikan secara eksplisit dan terbukti dibutuhkan.
@@ -68,7 +68,7 @@ Backend KONEKSA dibangun di atas **NestJS + Node.js** dengan HTTP adapter **Fast
 
 ### 3.1. Konsep Dasar Modular Monolith & Dual Interface
 - **Physical Monolith**: Seluruh modul backend berada dalam satu unit aplikasi deployable (`apps/server`) tanpa latensi jaringan antar-service mikro.
-- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (misal: `health`, `ping`, `umkm`, `mitra`, `pemda`, `program`, `proposal`, `kurasi`, `monitoring`).
+- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (aktif: `health`, `mail`, `audit`, `organization`, `proposal`, `partnership`, `monitoring`; berikutnya: `program`, `verification`, `admin`).
 
 Setiap modul domain memiliki **dua antarmuka publik**:
 1. **External API Interface (Untuk Frontend)**:
@@ -113,3 +113,13 @@ Sebelum menyatakan pekerjaan selesai atau mengajukan commit/PR:
    - `bun run test`: Automated test server (`bun test` pada `dist/test/`) & contract test web.
    - `bun run build`: Build production server (`tsc`) & web (`next build`).
 3. Gunakan standar **Conventional Commits** untuk riwayat commit git (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).
+
+---
+
+## 5. Keputusan Domain yang Wajib Diikuti (KONEKSA Core)
+
+- Status kemitraan: `drafting`, `awaiting_approval`, `ongoing`, `completion_requested`, `completed`, `cancelled`. Semua perpindahan lewat `assertTransition` di `apps/server/src/modules/partnership/partnership.state.ts`; jangan menulis kolom `status` di tempat lain.
+- Persetujuan disimpan per versi di tabel `approvals`; mengubah isi kesepakatan = versi baru.
+- Konstanta domain (kategori, jenis kerja sama, status, label) hanya didefinisikan di `apps/server/src/shared/domain.ts` dan diimpor web lewat `server` / `@/lib/domain`.
+- Pemda hanya membaca (area `/pemda`); tidak ada procedure mutasi kemitraan untuk role `pemda`.
+- Email memakai `MailService`; jangan memanggil provider email langsung dari modul lain.

@@ -13,12 +13,13 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 |---|---|
 | **Aturan Utama AI Agent (Wajib Pre-reading, Anti AI-Slop, Modular Monolith)** | [AGENTS.md](../AGENTS.md), [GEMINI.md](../GEMINI.md) |
 | Lingkup 32 fitur / 64 FR | [PRD](PRD/PRD-KONEKSA-PLATFORM.md) |
+| **Lingkup MVP yang sudah dibangun (FR -> status)** | [KONEKSA Core MVP](PRD/KONEKSA-CORE-MVP.md) |
 | Spesifikasi fitur baru | [Template PRD](PRD/PRD-TEMPLATE.md) |
 | Rancangan data dan invariant kanonis | [ERD](analysis/RANCANGAN_ERD_KONEKSA.md) |
 | Pengarah skema Drizzle dan kontrak fitur | [Skema](analysis/DATABASE-SCHEMA.md) |
 | Analisis/use case (Visual Paradigm) | [Analisis sistem](analysis/SYSTEM-ANALYST-GUIDELINES.md) |
 | Kontrak API tRPC, Better Auth, RBAC | [API](analysis/API-SPECIFICATION-GUIDE.md) |
-| UI, token, dan contoh konkret | [Baseline](design-system/BASELINE-DESIGN.md), [Tokens](design-system/DESIGN-TOKENS.md), [Contoh UI Frontend](design-system/FRONTEND-UI-EXAMPLES.md) |
+| UI (acuan MaterialM), token, dan contoh konkret | [Baseline](design-system/BASELINE-DESIGN.md), [Tokens](design-system/DESIGN-TOKENS.md), [Contoh UI Frontend](design-system/FRONTEND-UI-EXAMPLES.md) |
 | Strategi styling React / Tailwind v4 | [Styling](design-system/STYLING.md) |
 | Struktur fitur | [Pengembangan](guidelines/FEATURE-DEVELOPMENT-GUIDE.md), [Clean Code](guidelines/CLEAN-CODE.md) |
 | Verifikasi | [Testing](guidelines/AGENT-UNIT-TESTING.md) |

@@ -55,18 +55,21 @@ koneksa-app/
 |---|---|---|
 | Node.js | v24 LTS | Runtime NestJS (`apps/server`) & Next.js (`apps/web`) |
 | Bun | 1.4.x | Package manager & workspace runner |
-| Next.js & React | `next@^16.4.6`, `react@^19.3.1` | App Router, layout publik/auth/4 panel role placeholder |
+| Next.js & React | `next@^16.4.6`, `react@^19.3.1` | App Router: publik, auth, `/onboarding`, `/app` (UMKM/Mitra), `/pemda`; `proxy.ts` cek cookie sesi |
 | NestJS & Fastify | `@nestjs/core@^12.6.3`, `@nestjs/platform-fastify@^12.6.3`, `fastify@^5.12.8` | Modular Monolith foundation, CORS, `/api/health` |
 | tRPC & TanStack Query | `@trpc/server@^11.32.2`, `@trpc/client@^11.32.2`, `@trpc/tanstack-react-query@^11.32.2`, `@tanstack/react-query@^5.108.4` | Type inference `AppRouter` teruji di web & server |
-| Drizzle ORM & PostgreSQL | `drizzle-orm@^0.45.4`, `drizzle-kit@^0.31.11`, `postgres@^4.1.1` | `DbService` + skema auth baseline (`users`, `sessions`, `accounts`, `verifications`) |
+| Drizzle ORM & PostgreSQL | `drizzle-orm@^0.45.4`, `drizzle-kit@^0.31.11`, `postgres@^4.1.1` | 14 tabel KONEKSA Core, migrasi `drizzle/0000_core_init.sql`, seed demo; Neon (dev) |
 | Better Auth | `better-auth@^1.7.28` | Mounted di `/api/auth/*`, `role` restriction `FR-01.1`, session & RBAC teruji di PostgreSQL |
 | UI & Visualisasi | Tailwind CSS v4, `radix-ui`, `recharts`, `@tanstack/react-table`, `motion`, `lucide-react`, `sonner` | Token & komponen dasar terpasang |
 | CI & Testing | `.github/workflows/ci.yml`, `bun test`, ESLint, Prettier | Lulus `bun run verify` |
 
+| Modul domain | `organization`, `proposal`, `partnership`, `monitoring`, `audit`, `mail` | Lingkup MVP: [KONEKSA-CORE-MVP.md](../PRD/KONEKSA-CORE-MVP.md) |
+| Email | `MAIL_TRANSPORT=log` | Verifikasi & reset password lengkap; tautan ke log server + outbox dev |
+
 ### Belum diimplementasikan (ruang lingkup pengembangan fitur berikutnya)
 
-- Tabel domain bisnis `FR-04`–`FR-32` pada `apps/server/src/db/schema/` beserta migrasi SQL `drizzle-kit generate`.
-- Modul domain NestJS & router tRPC fitur bisnis (`umkm`, `mitra`, `pemda`, `program`, `proposal`, `monitoring`, `admin`).
+- F06–F09 (stok, kasir, laporan), F13–F15/F26–F27 (program & VIP), F21 (verifikasi), F22, F18, F28, F31, FR-32.2.
+- Provider email produksi (Resend/SMTP) pada `MailService.send`.
 - Dockerfile & `docker-compose.yml` produksi VPS.
 
 ## 4. Perintah yang tersedia
@@ -81,6 +84,8 @@ bun run lint                # prettier --check + eslint di server & web
 bun run test                # automated tests server & web
 bun run build               # build production server & web
 bun run verify              # check + lint + test + build
+bun run --cwd apps/server db:migrate   # terapkan migrasi ke DATABASE_URL
+bun run --cwd apps/server db:seed      # data demo (hanya jika DB kosong)
 ```
 
 ## 5. Prasyarat runtime

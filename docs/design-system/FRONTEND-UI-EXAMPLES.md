@@ -7,7 +7,7 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 
 > **Wajib bagi Seluruh AI Agent di Semua Device Developer**:
 > 1. **Periksa Contoh Sebelum Koding**: Sebelum mengimplementasikan halaman atau komponen UI di `apps/web/src/`, buka dokumen ini dan pelajari berkas blueprint terkait.
-> 2. **Keseragaman Visual Antar-Developer**: Seluruh antarmuka mengacu pada pola *Modern Bento Dashboard*, `DashboardShell`, palet Indigo/Cyan, dan *progressive disclosure* yang sama, serta desain Figma.
+> 2. **Keseragaman Visual Antar-Developer**: Seluruh antarmuka mengacu pada pola *Modern Bento Dashboard*, `DashboardShell`, palet MaterialM (biru `#00A1FF` + pastel), dan *progressive disclosure* yang sama, serta desain Figma.
 > 3. **Mindset Pragmatis & Minimal Diff (`ponytail`)**: Gunakan kembali komponen yang sudah ada di `apps/web/src/components/` terlebih dahulu. Jangan menambah pustaka atau lapisan abstraksi yang tidak perlu.
 
 ---
@@ -46,7 +46,7 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 | Berkas Contoh | Target | Fungsi & Cakupan |
 | :--- | :--- | :--- |
 | [`examples/Components/ui/sidebar/`](examples/Components/ui/sidebar/) | `apps/web/src/components/layouts/DashboardShell.tsx` | Sidebar composable: collapse ke ikon (`Ctrl/Cmd+B`), drawer mobile, header pencarian `/`, panduan `?`, dropdown profil. |
-| [`examples/Components/KoneksaLogo.vue`](examples/Components/KoneksaLogo.vue) | `apps/web/src/components/KoneksaLogo.tsx` | Logo SVG Indigo–Cyan; prop `showWordmark` untuk sidebar terlipat. |
+| [`examples/Components/KoneksaLogo.vue`](examples/Components/KoneksaLogo.vue) | `apps/web/src/components/koneksa/Logo.tsx` | Logo SVG biru primer; prop `showWordmark` untuk sidebar terlipat. |
 | [`examples/Components/StatCard.vue`](examples/Components/StatCard.vue) | `apps/web/src/components/StatCard.tsx` | Kartu KPI bento (`rounded-2xl border-hairline bg-white p-5 shadow-xs`) di atas `Card` shadcn/ui. |
 | [`examples/Components/StatusBadge.vue`](examples/Components/StatusBadge.vue) | `apps/web/src/components/StatusBadge.tsx` | Pill semantik dengan titik untuk `neutral`, `primary`, `secondary`, `success`, `warning`, `danger`, `info`. |
 | [`examples/Components/EvaluationHeaderBar.vue`](examples/Components/EvaluationHeaderBar.vue) | `apps/web/src/components/EvaluationHeaderBar.tsx` | Top switcher bar khusus mode pratinjau/evaluasi lintas role. |
@@ -56,13 +56,13 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 | Berkas Contoh | Target | Cakupan Kebutuhan (FR) & Pola UI/UX |
 | :--- | :--- | :--- |
 | [`examples/Layouts/GuestLayout.vue`](examples/Layouts/GuestLayout.vue) | `apps/web/src/components/layouts/AuthLayout.tsx` | Layout autentikasi. |
-| [`examples/Layouts/EvaluationPanelLayout.vue`](examples/Layouts/EvaluationPanelLayout.vue) | `apps/web/src/components/layouts/DashboardShell.tsx` | Shell dashboard 4 peran. |
+| [`examples/Layouts/EvaluationPanelLayout.vue`](examples/Layouts/EvaluationPanelLayout.vue) | `apps/web/src/components/koneksa/AppShell.tsx` | Shell dashboard MaterialM (sidebar, drawer & navigasi bawah mobile). |
 | [`examples/Pages/Landing/Index.vue`](examples/Pages/Landing/Index.vue) | `apps/web/src/app/(public)/page.tsx` | Landing publik & status koneksi tRPC. |
 | [`examples/Pages/Auth/Login.vue`](examples/Pages/Auth/Login.vue) & [`Register.vue`](examples/Pages/Auth/Register.vue) | `apps/web/src/app/(auth)/login/page.tsx` & `register/page.tsx` | Masuk & daftar akun (Better Auth) untuk UMKM / Mitra (`FR-01.1`, `FR-01.2`). |
-| [`examples/Pages/Evaluasi/UmkmPanel.vue`](examples/Pages/Evaluasi/UmkmPanel.vue) | `apps/web/src/app/(dashboard)/dashboard/umkm/page.tsx` | Panel UMKM (`FR-04`–`FR-09`, `FR-22`–`FR-23`). |
-| [`examples/Pages/Evaluasi/MitraPanel.vue`](examples/Pages/Evaluasi/MitraPanel.vue) | `apps/web/src/app/(dashboard)/dashboard/mitra/page.tsx` | Panel Mitra Industri (`FR-10`–`FR-12`, `FR-16`–`FR-18`, `FR-24`–`FR-30`). |
-| [`examples/Pages/Evaluasi/PemdaPanel.vue`](examples/Pages/Evaluasi/PemdaPanel.vue) | `apps/web/src/app/(dashboard)/dashboard/pemda/page.tsx` | Panel Pemerintah Daerah (`FR-13`–`FR-15`, `FR-19`–`FR-21`, `FR-26`–`FR-29`). |
-| [`examples/Pages/Evaluasi/AdminPanel.vue`](examples/Pages/Evaluasi/AdminPanel.vue) | `apps/web/src/app/(dashboard)/dashboard/admin/page.tsx` | Panel Superadmin (`FR-03`, `FR-31`, `FR-32`). |
+| [`examples/Pages/Evaluasi/UmkmPanel.vue`](examples/Pages/Evaluasi/UmkmPanel.vue) | `apps/web/src/app/app/` (organisasi UMKM) | Panel UMKM (`FR-04`–`FR-09`, `FR-22`–`FR-23`). |
+| [`examples/Pages/Evaluasi/MitraPanel.vue`](examples/Pages/Evaluasi/MitraPanel.vue) | `apps/web/src/app/app/` (organisasi Mitra) | Panel Mitra Industri (`FR-10`–`FR-12`, `FR-16`–`FR-18`, `FR-24`–`FR-30`). |
+| [`examples/Pages/Evaluasi/PemdaPanel.vue`](examples/Pages/Evaluasi/PemdaPanel.vue) | `apps/web/src/app/pemda/` | Panel Pemerintah Daerah (`FR-13`–`FR-15`, `FR-19`–`FR-21`, `FR-26`–`FR-29`). |
+| [`examples/Pages/Evaluasi/AdminPanel.vue`](examples/Pages/Evaluasi/AdminPanel.vue) | (belum dibuat; admin memakai `/pemda`) | Panel Superadmin (`FR-03`, `FR-31`, `FR-32`). |
 
 ---
 
@@ -93,7 +93,7 @@ Hanya gunakan dependensi yang telah disediakan di `apps/web`:
 
 ### 4.2 Ciri "AI Slop" yang Dilarang Keras
 - Dilarang layout monoton tanpa hierarki visual dan card polos tanpa hover lift.
-- Dilarang palet warna gradien ungu-biru AI klise; gunakan warna brand KONEKSA (Indigo & Cyan).
+- Dilarang palet warna gradien ungu-biru AI klise; gunakan token KONEKSA acuan MaterialM ([DESIGN-TOKENS.md](DESIGN-TOKENS.md)).
 - Dilarang aksi tanpa feedback (tombol submit wajib memiliki spinner/loading state dan toast `sonner`).
 - Dilarang empty state membosankan dengan teks polos "Data kosong"; wajib gunakan `EmptyState`.
 - Dilarang teks placeholder seperti "Lorem Ipsum".

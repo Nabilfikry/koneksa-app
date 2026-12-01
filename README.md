@@ -85,18 +85,28 @@ koneksa-app/
    ```
 
 2. **Konfigurasi Environment Variables**:
-   - Salin environment variable backend:
-     ```bash
-     cd apps/server
-     cp .env.example .env
-     ```
-     Sesuaikan `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (`http://localhost:4000`), dan `CORS_ORIGIN` (`http://localhost:3000`).
-   - Salin environment variable frontend:
-     ```bash
-     cd ../web
-     cp .env.example .env.local
-     ```
-     Sesuaikan `NEXT_PUBLIC_API_URL` dan `BACKEND_INTERNAL_URL` (default: `http://localhost:4000`).
+   - Backend: salin `apps/server/.env.example` ke `apps/server/.env`, isi `DATABASE_URL` (Neon: gunakan koneksi langsung/unpooled), `BETTER_AUTH_SECRET` (min. 32 karakter), `BETTER_AUTH_URL` (`http://localhost:4000`), `CORS_ORIGIN` dan `APP_URL` (`http://localhost:3000`).
+   - Frontend: salin `apps/web/.env.example` ke `apps/web/.env`; `NEXT_PUBLIC_API_URL` dan `BACKEND_INTERNAL_URL` = `http://localhost:4000`.
+
+3. **Siapkan database** (dari `apps/server`):
+   ```bash
+   bun run db:migrate   # terapkan migrasi drizzle/ ke DATABASE_URL
+   bun run db:seed      # isi data demo (dilewati bila tabel users sudah berisi)
+   ```
+
+### Akun demo (hasil `db:seed`)
+
+Semua akun memakai password `Koneksa123!` (hanya untuk data demo lokal/dev).
+
+| Role | Email | Isi demo |
+|---|---|---|
+| UMKM | `umkm@koneksa.id` | Keripik Tempe Bu Sari: 1 kemitraan berjalan, 1 kesepakatan menunggu persetujuan |
+| Mitra Industri | `mitra@koneksa.id` | PT Distribusi Nusantara Jaya: proposal masuk, kemitraan berjalan, 1 kemitraan macet, 1 penyusunan |
+| Pemerintah Daerah | `pemda@koneksa.id` | Dashboard monitoring & daftar kemitraan read-only |
+| Admin | `admin@koneksa.id` | Akses area monitoring |
+
+Email (verifikasi & reset password) berjalan dalam **mode dev**: tautan dicetak di log server dan
+ditampilkan di halaman `/verifikasi-email` untuk user yang sedang login.
 
 ---
 
@@ -140,18 +150,15 @@ Perintah satuan:
 ## Panduan Pengembangan Developer
 
 ### 1. Di mana Menambahkan Page Baru?
-Lokasi: `apps/web/src/app/`
-- **Halaman Publik**: Tambahkan pada route group `apps/web/src/app/(public)/` (misal: `about/page.tsx`, `program/page.tsx`).
-- **Autentikasi**: Tambahkan pada route group `apps/web/src/app/(auth)/`.
-- **Dashboard per Role**:
-  - UMKM: `apps/web/src/app/(dashboard)/dashboard/umkm/`
-  - Mitra Industri: `apps/web/src/app/(dashboard)/dashboard/mitra/`
-  - Pemerintah Daerah: `apps/web/src/app/(dashboard)/dashboard/pemda/`
-  - Superadmin: `apps/web/src/app/(dashboard)/dashboard/admin/`
+Lokasi: `apps/web/src/app/` — peta lengkap ada di [`docs/PRD/KONEKSA-CORE-MVP.md`](docs/PRD/KONEKSA-CORE-MVP.md#4-peta-halaman).
+- **Halaman Publik**: route group `(public)/` (landing `/`, direktori `/umkm`, detail `/umkm/[slug]`).
+- **Autentikasi**: route group `(auth)/` (`/login`, `/register`, `/lupa-password`, `/reset-password`, `/verifikasi-email`).
+- **UMKM & Mitra Industri**: `app/` (route `/app/...`, layout `app/layout.tsx` memakai `AppShell`; halaman khusus satu tipe memanggil `requireOrgType`).
+- **Pemerintah Daerah**: `pemda/` (route `/pemda/...`, read-only).
 
 ### 2. Di mana Menambahkan Reusable Component Baru?
 Lokasi: `apps/web/src/components/`
-- Komponen domain/aplikasi: Buat di `apps/web/src/components/` (misal: `StatCard.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`).
+- Komponen domain/aplikasi: `apps/web/src/components/koneksa/` (misal: `AppShell.tsx`, `StatCard.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`, `partnership/PartnershipDetail.tsx`).
 - Komponen UI dasar shadcn/ui: Simpan di `apps/web/src/components/ui/`.
 - Import komponen menggunakan alias `@/components/...`.
 

@@ -1,104 +1,72 @@
-# Spesifikasi Design Tokens — Koneksa Platform (Modern Bento + shadcn/ui)
+# Spesifikasi Design Tokens — KONEKSA (acuan MaterialM)
 
-Dokumen ini adalah spesifikasi visual kanonis untuk seluruh developer dan AI coding agent.
-Proyek memakai **Tailwind CSS v4** dengan konfigurasi *CSS-first*: token didefinisikan di blok `@theme inline` (dan CSS variables shadcn/ui di `:root`) pada berkas CSS global web — saat ini `apps/web/src/app/globals.css`. **Tidak ada `tailwind.config.js`**. Periksa berkas CSS tersebut sebelum memakai token.
+Acuan visual: **MaterialM React Tailwind** (https://materialm-react-tailwind-main.netlify.app/),
+diterjemahkan ke token KONEKSA. Sumber kebenaran token adalah `apps/web/src/app/globals.css`
+(Tailwind CSS v4, *CSS-first*: `:root` / `.dark` + `@theme inline`). Tidak ada `tailwind.config.js`.
 
-Nilai pada [`examples/tailwind.config.js`](examples/tailwind.config.js) dan [`examples/css/app.css`](examples/css/app.css) adalah referensi nilai warisan (format Tailwind v3); salin **nilainya** ke `@theme`, bukan formatnya. Contoh pemetaan:
+Aturan: **selalu pakai token**, jangan menulis hex langsung di komponen. Dark mode bekerja
+karena semua utilitas memetakan ke CSS variable.
 
-```css
-@theme {
-  --color-canvas: #F4F6F9;
-  --color-hairline: #E2E8F0;
-  --color-ink: #0F172A;
-  --color-primary-600: #4F46E5;
-  --color-secondary-500: #06B6D4;
-  --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --shadow-xs: 0 1px 3px 0 rgb(15 23 42 / 0.04);
-}
-```
+## 1. Warna
 
-Variabel semantik shadcn/ui (`--background`, `--foreground`, `--primary`, `--border`, `--ring`, `--sidebar-*`, dst.) dipetakan ke nilai token di bawah agar komponen shadcn/ui otomatis mengikuti palet Koneksa.
+### 1.1 Palet utama (light)
 
----
+| Token Tailwind | Variabel | Nilai | Pemakaian |
+|---|---|---|---|
+| `primary` | `--primary` | `#00A1FF` | Aksi utama, item navigasi aktif, link, grafik utama |
+| `primary-emphasis` | `--primary-emphasis` | `#0088DB` | Hover tombol primer |
+| `lightprimary` | `--lightprimary` | `#E5F5FF` | Latar pill navigasi aktif, PageHeader, chip kebutuhan |
+| `secondary` / `lightsecondary` | `--secondary` | `#8965E5` / `#F1EBFF` | Kartu profil sidebar, aksen sekunder, chip dukungan Mitra |
+| `success` / `lightsuccess` | `--success` | `#00CEB6` / `#E3FBF8` | Selesai, terima, disetujui |
+| `warning` / `lightwarning` | `--warning` | `#FFB900` / `#FFF6DF` | Menunggu persetujuan, banner verifikasi email |
+| `error` / `lighterror` | `--error` | `#FF6692` / `#FFECF2` | Tolak, batalkan, macet |
+| `info` / `lightinfo` | `--info` | `#46CAEB` / `#E5F8FD` | Penyusunan, catatan informatif |
+| `*-emphasis` | `--success-emphasis` dst. | lebih gelap | Teks di atas latar `light*` (kontras AA) |
 
-## 1. Token Warna (Indigo & Cyan pada Kanvas Bento Lembut)
+### 1.2 Permukaan & teks
 
-### 1.1 Permukaan & Netral (Soft Slate Canvas)
-* `color.surface.white`: `#FFFFFF` *(Kartu bento utama, sidebar, header, modal)*
-* `color.surface.canvas` (`neutral.50`): `#F4F6F9` *(Kanvas background aplikasi yang lembut)*
-* `color.surface.muted` (`neutral.100`): `#F1F5F9` *(Permukaan sekunder, kotak detail yang di-extend, pill input)*
-* `color.border.hairline` (`neutral.200`): `#E2E8F0` *(Border 1px kartu, divider, tabel, input)*
-* `color.border.strong` (`neutral.300`): `#CBD5E1` *(Border hover, outline tombol sekunder)*
-* `color.text.placeholder` (`neutral.400`): `#94A3B8` *(Placeholder input, ikon nonaktif)*
-* `color.text.muted` (`neutral.500`): `#64748B` *(Sub-label perbandingan, timestamp, shortcut hint)*
-* `color.text.secondary` (`neutral.600`): `#475569` *(Label kartu KPI, deskripsi sekunder, navigasi)*
-* `color.text.label` (`neutral.700`): `#334155` *(Label form, sub-heading)*
-* `color.ink.900` (`ink.DEFAULT`): `#0F172A` *(Heading utama, angka KPI, teks kontras tinggi)*
-* `color.ink.950` (`ink.deep`): `#020617` *(Top bar evaluasi)*
+| Token | Light | Dark | Pemakaian |
+|---|---|---|---|
+| `canvas` (`background`) | `#F2F6FA` | `#111C2D` | Latar aplikasi |
+| `card` | `#FFFFFF` | `#1A2537` | Kartu, sidebar, header, dialog |
+| `ink` (`foreground`) | `#2A3547` | `#E3E9F2` | Teks utama |
+| `ink-muted` | `#5A6A85` | `#A4B2C8` | Teks sekunder (bodytext MaterialM) |
+| `ink-subtle` | `#7C8FAC` | `#8394B0` | Label kecil, placeholder |
+| `hairline` (`border`) | `#E0E6EB` | `#2A3851` | Border 1px, divider |
+| `muted` | `#EFF4FA` | `#223047` | Latar tab, chip netral, track progres |
 
-### 1.2 Primary Brand & Aksi Utama (Indigo)
-* `primary.50`: `#EEF2FF` *(Background pill aktif sekunder, highlight lembut)*
-* `primary.100`: `#E0E7FF` *(Border pill aktif)*
-* `primary.200`: `#C7D2FE`
-* `primary.500`: `#6366F1` *(Focus ring input/button, hover tombol utama)*
-* `primary.600`: `#4F46E5` *(Item aktif sidebar, `PrimaryButton`, batang grafik utama)*
-* `primary.700`: `#4338CA` *(Teks badge primary, active state tombol)*
+### 1.3 Grafik
 
-### 1.3 Secondary & Role Accents (Cyan & Ekosistem)
-* `secondary.50`: `#ECFEFF` *(Highlight lembut Mitra/Kemitraan)*
-* `secondary.100`: `#CFFAFE`
-* `secondary.500`: `#06B6D4` *(Aksen Cyan Koneksa, grafik sekunder)*
-* `secondary.600`: `#0891B2` *(Identitas role Mitra Industri)*
-* `secondary.700`: `#0E7490`
-* `accent.500`: `#0070F3` *(Status info & link interaktif)*
+`chart-1` … `chart-6` = primary, secondary, success, warning, error, info. Warna status kemitraan
+di grafik: `PARTNERSHIP_CHART_COLOR` (`apps/web/src/lib/domain.ts`).
 
-### 1.4 Semantic Feedback (Pill Trend & Status)
-* **Success (Naik / Aman / Terverifikasi)**:
-  * Light: `#ECFDF5` | Base: `#10B981` | Dark: `#047857`
-* **Warning (Menipis / Menunggu Review)**:
-  * Light: `#FFFBEB` | Base: `#F59E0B` | Dark: `#B45309`
-* **Danger (Turun / Habis / Ditolak)**:
-  * Light: `#FFF1F2` | Base: `#E11D48` | Dark: `#BE123C`
-* **Info (Baru / Sistem)**:
-  * Light: `#EFF6FF` | Base: `#0070F3` | Dark: `#1D4ED8`
+## 2. Tipografi
 
-### 1.5 Sidebar Tokens (CSS variables shadcn/ui di CSS global web)
-* `--sidebar`: `#FFFFFF`
-* `--sidebar-foreground`: `#0F172A`
-* `--sidebar-primary`: `#4F46E5`
-* `--sidebar-primary-foreground`: `#FFFFFF`
-* `--sidebar-accent`: `#EEF2FF`
-* `--sidebar-accent-foreground`: `#4338CA`
-* `--sidebar-border`: `#E2E8F0`
-* `--sidebar-ring`: `#6366F1`
+* Font: **Inter** (`next/font`, variabel `--font-inter`), angka memakai `tabular-nums`.
+* Judul halaman `text-xl sm:text-2xl font-semibold`; judul kartu `text-lg font-semibold`;
+  nilai statistik `text-2xl font-semibold`; label bagian sidebar `text-[11px] font-bold uppercase tracking-[0.12em]`.
 
----
+## 3. Bentuk & elevasi
 
-## 2. Token Tipografi
+| Token | Nilai | Pemakaian |
+|---|---|---|
+| `rounded-xl` | 16px | Kartu, PageHeader, StatCard |
+| `rounded-2xl` | ~19px | Dialog, kartu auth |
+| `rounded-full` | — | **Semua tombol**, pill navigasi, badge status, chip |
+| `shadow-card` | `0 1px 4px rgb(133 146 173 / .2)` | Kartu default (MaterialM `shadow-md`) |
+| `shadow-raised` | `0 12px 30px -2px rgb(58 75 116 / .14)` | Hover kartu, dropdown, dialog |
 
-* **Font Family**:
-  * `font.sans`: `'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
-  * `font.mono`: `'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace`
+Di dark mode kartu memakai `border-hairline` alih-alih bayangan.
 
-* **Skala Ukuran Font**:
-  | Token | Ukuran | Penggunaan |
-  | :--- | :--- | :--- |
-  | `text.xs` (`12px`) | `0.75rem` | Pill status, perbandingan bulan lalu, header tabel |
-  | `text.sm` (`14px`) | `0.875rem` | Menu sidebar, tombol, sel tabel utama |
-  | `text.base` (`16px`) | `1rem` | Judul kartu bento, deskripsi utama |
-  | `text.xl` (`20px`) | `1.25rem` | Judul halaman panel (`Sales Overview` style) |
-  | `text.2xl` (`24px`) | `1.5rem` | Angka KPI utama pada `StatCard` |
+## 4. Status → warna (konsisten di seluruh UI)
 
----
+| Status kemitraan | Tone | | Status proposal | Tone |
+|---|---|---|---|---|
+| `drafting` | info | | `pending` | warning |
+| `awaiting_approval` | warning | | `accepted` | success |
+| `ongoing` | primary | | `rejected` | error |
+| `completion_requested` | secondary | | `withdrawn` | neutral |
+| `completed` | success | | | |
+| `cancelled` | neutral | | | |
 
-## 3. Token Elevasi, Border & Radius (Bento Style)
-
-* **Border Default**: `1px solid #E2E8F0` (`border-hairline`).
-* **Elevasi**:
-  * `shadow-xs`: `0 1px 3px 0 rgb(15 23 42 / 0.04)` (kartu bento, tombol, pill header)
-  * `shadow-paas`: `0 6px 16px -4px rgb(15 23 42 / 0.07)` (hover card, popover, modal)
-* **Radius Sudut**:
-  * `rounded-lg` (`8px`): Input form, kotak rincian dalam kartu
-  * `rounded-xl` (`12px`): Item menu sidebar aktif, tombol aksi, baris item
-  * `rounded-2xl` (`16px`): Kartu KPI (`StatCard`), kartu grafik, kontainer tabel utama
-  * `rounded-full` (`9999px`): Input pencarian topbar, filter periode, pill persentase KPI, avatar
+Pemetaan kode: `PARTNERSHIP_TONE`, `PROPOSAL_TONE` di `apps/web/src/lib/domain.ts`.

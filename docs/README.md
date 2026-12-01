@@ -22,6 +22,7 @@ Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 | UI (acuan MaterialM), token, dan contoh konkret | [Baseline](design-system/BASELINE-DESIGN.md), [Tokens](design-system/DESIGN-TOKENS.md), [Contoh UI Frontend](design-system/FRONTEND-UI-EXAMPLES.md) |
 | Strategi styling React / Tailwind v4 | [Styling](design-system/STYLING.md) |
 | Struktur fitur | [Pengembangan](guidelines/FEATURE-DEVELOPMENT-GUIDE.md), [Clean Code](guidelines/CLEAN-CODE.md) |
+| Pola data fetching, cache, dan performa navigasi | [Laporan optimasi navigasi](reports/OPTIMASI-NAVIGASI.md) |
 | Verifikasi | [Testing](guidelines/AGENT-UNIT-TESTING.md) |
 | Commit, push dan PR | [Git workflow](guidelines/GIT-WORKFLOW.md) |
 | Stack aktif dan keterbatasan | [Stack](tech-stack/CURRENT-STACK.md) |

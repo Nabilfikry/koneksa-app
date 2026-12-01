@@ -65,6 +65,14 @@
   --sidebar-border: #e0e6eb;
   --sidebar-ring: #00a1ff;
 
+  /* Halaman publik: teks biru yang lolos kontras AA dan aksen pastel. */
+  --brand-ink: #006aab;
+  --pop-yellow: #ffd66b;
+  --pop-lilac: #e7deff;
+  --pop-lime: #def6ac;
+  --pop-sky: #ceeeff;
+  --pop-ink: #1a1412;
+
   --radius: 0.75rem;
   --shadow-card: 0 1px 4px 0 rgb(133 146 173 / 0.2);
   --shadow-raised: 0 12px 30px -2px rgb(58 75 116 / 0.14);
@@ -107,11 +115,59 @@
   --sidebar-accent: rgb(0 161 255 / 0.16);
   --sidebar-accent-foreground: #4dbcff;
   --sidebar-border: #2a3851;
+  --brand-ink: #7ccfff;
+  /* Aksen tetap cerah seperti stabilo; teks di atasnya memakai --pop-ink yang gelap. */
+  --pop-yellow: #f2c94c;
+  --pop-lilac: #c4b2ff;
+  --pop-lime: #c5e384;
+  --pop-sky: #98d4ff;
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03);
   --shadow-raised: 0 12px 30px -2px rgb(0 0 0 / 0.45);
 }
 
+/*
+ * Permukaan hangat khusus landing, header, dan footer publik. Dashboard tidak memakai kelas ini.
+ */
+.public-surface {
+  --background: #faf7f2;
+  --foreground: #1a1412;
+  --card: #ffffff;
+  --muted: #f3eee7;
+  --muted-foreground: #5b524d;
+  --subtle: #6f655f;
+  --border: #e8e1d7;
+  color: var(--foreground);
+  font-family: var(--font-figtree), var(--font-inter), sans-serif;
+}
+
+.dark .public-surface {
+  --background: #12100e;
+  --foreground: #f6f1ea;
+  --card: #1d1a17;
+  --muted: #2a2521;
+  --muted-foreground: #c9bfb6;
+  --subtle: #aaa097;
+  --border: #3b342f;
+}
+
+/* Latar di belakang header melayang ikut hangat saat landing ditampilkan. */
+body:has([data-landing]) {
+  background-color: #faf7f2;
+}
+
+.dark body:has([data-landing]) {
+  background-color: #12100e;
+}
+
 @theme inline {
+  --font-display: var(--font-bricolage), var(--font-inter), sans-serif;
+  --color-brand-ink: var(--brand-ink);
+  --color-pop-yellow: var(--pop-yellow);
+  --color-pop-lilac: var(--pop-lilac);
+  --color-pop-lime: var(--pop-lime);
+  --color-pop-sky: var(--pop-sky);
+  --color-pop-ink: var(--pop-ink);
+
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 

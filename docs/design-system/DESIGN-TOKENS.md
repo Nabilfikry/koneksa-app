@@ -40,6 +40,21 @@ karena semua utilitas memetakan ke CSS variable.
 `chart-1` … `chart-6` = primary, secondary, success, warning, error, info. Warna status kemitraan
 di grafik: `PARTNERSHIP_CHART_COLOR` (`apps/web/src/lib/domain.ts`).
 
+### 1.4 Permukaan publik (landing, header, footer)
+
+Landing memakai gaya yang lebih hangat daripada dashboard (referensi tata letak: Taskly).
+Kelas `.public-surface` mengganti nilai `canvas`, `card`, `muted`, `hairline`, `ink*`; dashboard
+tidak memakainya.
+
+| Token | Pemakaian |
+|---|---|
+| `bg-ink text-canvas` | Tombol utama dan panel ajakan |
+| `brand-ink` | Teks biru kecil (lolos kontras AA); `primary` tetap warna merek pada logo |
+| `pop-yellow`, `pop-lilac`, `pop-lime`, `pop-sky` | Aksen pastel: sorotan judul, ikon, label |
+| `font-display` | Judul (Bricolage Grotesque); isi memakai Figtree |
+
+Variabel font ada di `apps/web/src/lib/public-fonts.ts` dan dipasang bersama `.public-surface`.
+
 ## 2. Tipografi
 
 * Font: **Inter** (`next/font`, variabel `--font-inter`), angka memakai `tabular-nums`.

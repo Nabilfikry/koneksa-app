@@ -67,7 +67,7 @@ export function UmkmCard({
           umkm.openNeedTypes.map((t) => (
             <span
               key={t}
-              className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary"
+              className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink"
             >
               Butuh {COLLAB_TYPE_LABEL[t].toLowerCase()}
             </span>

@@ -1,359 +1,340 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
-  BadgeCheck,
   Building2,
-  ChartPie,
-  CheckCircle2,
-  ClipboardList,
-  FileSignature,
-  FileText,
+  ChevronRight,
+  ClipboardCheck,
   Handshake,
   Landmark,
-  LineChart,
+  Plus,
+  Search,
+  Send,
   Store,
-  Target,
-  Trophy,
 } from "lucide-react";
+import { PartnershipPreview } from "@/components/koneksa/landing/PartnershipPreview";
 import { UmkmCard } from "@/components/koneksa/UmkmCard";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { COLLAB_TYPES, COLLAB_TYPE_LABEL } from "@/lib/domain";
+import { publicFonts } from "@/lib/public-fonts";
 import { createServerTrpcClient } from "@/lib/trpc/server";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 async function loadLanding() {
   try {
     const trpc = await createServerTrpcClient();
-    const [stats, featured] = await Promise.all([
+    const [stats, directory] = await Promise.all([
       trpc.monitoring.publicStats.query(),
-      trpc.directory.search.query({ page: 1, pageSize: 3, verifiedOnly: true }),
+      trpc.directory.search.query({ page: 1, pageSize: 12 }),
     ]);
-    return { stats, featured: featured.items };
+    const featured = directory.items.filter((u) => u.openNeedTypes.length).slice(0, 3);
+    return { stats, featured };
   } catch {
-    // Backend belum siap: halaman tetap tampil tanpa angka.
+    // Backend belum siap: halaman tetap tampil tanpa angka dan daftar UMKM.
     return { stats: null, featured: [] };
   }
 }
 
-const FLOW = [
+const STEPS = [
   {
-    icon: Target,
-    title: "Kebutuhan",
-    text: "UMKM mempublikasikan kebutuhan: distribusi, reseller, private label, pendanaan, atau pendampingan.",
+    icon: Search,
+    tone: "bg-pop-yellow",
+    title: "Cari",
+    text: "Temukan mitra dari kebutuhan atau jenis dukungannya.",
   },
   {
-    icon: FileText,
-    title: "Proposal",
-    text: "UMKM atau Mitra mengirim proposal. Hanya penerima yang bisa menerima atau menolak.",
+    icon: Send,
+    tone: "bg-pop-sky",
+    title: "Ajukan",
+    text: "Kirim proposal. Penerima memilih terima atau tolak.",
   },
   {
-    icon: FileSignature,
-    title: "Kesepakatan dua pihak",
-    text: "Isi kesepakatan berversi. Kemitraan baru berjalan setelah kedua pihak menyetujui versi terbaru.",
+    icon: Handshake,
+    tone: "bg-pop-lilac",
+    title: "Sepakati",
+    text: "Kemitraan berjalan setelah kedua pihak setuju.",
   },
   {
-    icon: LineChart,
-    title: "Progres",
-    text: "Kedua pihak mencatat aktivitas dan persentase progres secara kronologis.",
-  },
-  {
-    icon: Trophy,
-    title: "Hasil",
-    text: "Penyelesaian dikonfirmasi pihak lain, lengkap dengan realisasi dan nilai deklaratif.",
-  },
-  {
-    icon: ChartPie,
-    title: "Dashboard Pemda",
-    text: "Pemda melihat kemitraan mana yang benar-benar berjalan, selesai, atau macet.",
+    icon: ClipboardCheck,
+    tone: "bg-pop-lime",
+    title: "Catat",
+    text: "Tulis progres, lalu konfirmasi hasilnya bersama.",
   },
 ];
 
 const ROLES = [
   {
     icon: Store,
-    tone: "bg-lightprimary text-primary",
+    tone: "bg-pop-yellow",
     title: "UMKM",
-    points: [
-      "Profil usaha & katalog produk",
-      "Publikasi kebutuhan kerja sama",
-      "Kirim & terima proposal",
-      "Catat kesepakatan dan progres",
-    ],
+    text: "Publikasikan kebutuhan dan temukan mitra yang bisa membantu.",
+    sample: ["Butuh distribusi", "Butuh private label"],
+    cta: { href: "/register?peran=umkm", label: "Daftar sebagai UMKM" },
   },
   {
     icon: Building2,
-    tone: "bg-lightsecondary text-secondary",
+    tone: "bg-pop-sky",
     title: "Mitra Industri",
-    points: [
-      "Cari UMKM berdasarkan kebutuhan",
-      "Tawarkan dukungan kerja sama",
-      "Setujui kesepakatan bersama",
-      "Konfirmasi hasil kolaborasi",
-    ],
+    text: "Cari UMKM sesuai kebutuhan, lalu tawarkan kerja sama.",
+    sample: ["Kuliner · Kota Bandung", "Fesyen · Kota Cimahi"],
+    cta: { href: "/register?peran=mitra", label: "Daftar sebagai Mitra" },
   },
   {
     icon: Landmark,
-    tone: "bg-lightsuccess text-success-emphasis",
+    tone: "bg-pop-lime",
     title: "Pemerintah Daerah",
-    points: [
-      "Jumlah UMKM & kategori",
-      "Proposal dan kemitraan per status",
-      "Kemitraan macet > 14 hari",
-      "Timeline progres read-only",
-    ],
+    text: "Pantau kemitraan yang berjalan, selesai, atau macet.",
+    sample: ["Macet: tanpa aktivitas > 14 hari", "Akses hanya baca"],
+    cta: { href: "/login", label: "Masuk sebagai Pemda" },
   },
 ];
 
+const FAQ = [
+  {
+    q: "Berapa biaya mendaftar?",
+    a: "Gratis untuk UMKM dan Mitra Industri.",
+  },
+  {
+    q: "Apa syarat UMKM tampil di direktori?",
+    a: "Email terverifikasi, deskripsi usaha minimal 20 karakter, dan minimal satu produk aktif.",
+  },
+  {
+    q: "Apakah kontak saya terlihat publik?",
+    a: "Tidak. Kontak dan alamat tidak ditampilkan di halaman publik.",
+  },
+  {
+    q: "Apakah pembayaran dilakukan lewat KONEKSA?",
+    a: "Tidak. KONEKSA tidak memproses pembayaran, investasi, atau bagi hasil. Nilai hasil kemitraan diisi sendiri oleh para pihak.",
+  },
+  {
+    q: "Bagaimana Pemerintah Daerah mendapat akun?",
+    a: "Akun Pemerintah Daerah dibuat oleh administrator.",
+  },
+];
+
+const SOLID = "bg-ink text-canvas shadow-none hover:bg-ink/85";
+const PLAIN = "border-hairline bg-card text-ink hover:border-ink hover:text-ink";
+const SECTION = "mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-20";
+
+function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <h2 className="font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">
+        {title}
+      </h2>
+      {children ? <p className="mt-3 text-lg text-ink-muted">{children}</p> : null}
+    </div>
+  );
+}
+
 export default async function LandingPage() {
   const { stats, featured } = await loadLanding();
-  const statItems = [
-    { label: "UMKM terpublikasi", value: stats?.umkm },
-    { label: "Mitra Industri", value: stats?.mitra },
-    { label: "Kemitraan berjalan", value: stats?.ongoing },
-    { label: "Kemitraan selesai", value: stats?.completed },
-  ];
+  const statItems = stats
+    ? [
+        { label: "UMKM terpublikasi", value: stats.umkm },
+        { label: "Mitra Industri", value: stats.mitra },
+        { label: "Kemitraan berjalan", value: stats.ongoing },
+        { label: "Kemitraan selesai", value: stats.completed },
+      ]
+    : [];
 
   return (
-    <>
+    <div data-landing className={cn("public-surface bg-canvas", publicFonts)}>
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 -z-10 h-[520px] bg-gradient-to-b from-lightprimary to-transparent"
-        />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-20 lg:pb-24">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-1.5 text-sm font-medium text-primary shadow-card">
-              <Handshake className="size-4" aria-hidden="true" /> Pencatat siklus kemitraan UMKM
-            </span>
-            <h1 className="mt-5 text-4xl leading-[1.1] font-bold tracking-tight text-ink sm:text-5xl lg:text-[56px]">
-              Kemitraan UMKM yang <span className="text-primary">tercatat</span> sampai hasilnya.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
-              Yang lain berhenti di pendataan atau pertemuan. KONEKSA mencatat kebutuhan, proposal,
-              kesepakatan yang disetujui dua pihak, progres, dan hasil, sehingga Pemerintah Daerah
-              tahu kemitraan mana yang benar-benar berjalan.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" asChild>
-                <Link href="/register">
-                  Mulai sebagai UMKM atau Mitra <ArrowRight />
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link href="/umkm">Jelajahi direktori UMKM</Link>
-              </Button>
-            </div>
-            <dl className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {statItems.map((s) => (
-                <div key={s.label}>
-                  <dt className="text-xs font-medium text-ink-muted">{s.label}</dt>
-                  <dd className="mt-1 text-2xl font-bold text-ink tabular-nums">
-                    {s.value ?? "—"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          {/* Pratinjau kartu kemitraan */}
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-            <div
-              aria-hidden="true"
-              className="absolute -top-6 -right-4 size-40 rounded-full bg-lightsecondary blur-2xl"
-            />
-            <div className="relative rounded-2xl bg-card p-6 shadow-raised dark:border dark:border-hairline">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-ink">
-                  Distribusi keripik ke 60 minimarket
-                </p>
-                <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary">
-                  Berjalan
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-ink-muted">
-                Keripik Tempe Bu Sari × PT Distribusi Nusantara Jaya
-              </p>
-              <div className="mt-5 flex items-center justify-between text-xs text-ink-muted">
-                <span>Progres</span>
-                <span className="font-semibold text-ink">60%</span>
-              </div>
-              <Progress value={60} className="mt-2" />
-              <ol className="mt-6 flex flex-col gap-4">
-                {[
-                  {
-                    icon: FileSignature,
-                    c: "bg-lightsuccess text-success-emphasis",
-                    t: "Kesepakatan v2 disetujui kedua pihak",
-                  },
-                  {
-                    icon: ClipboardList,
-                    c: "bg-lightprimary text-primary",
-                    t: "Produk tampil di 42 gerai",
-                  },
-                  {
-                    icon: CheckCircle2,
-                    c: "bg-lightsecondary text-secondary",
-                    t: "Seluruh 60 gerai aktif, retur 1,8%",
-                  },
-                ].map((r) => (
-                  <li key={r.t} className="flex items-center gap-3">
-                    <span
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-full ${r.c}`}
-                    >
-                      <r.icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-sm text-ink">{r.t}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="absolute -bottom-5 -left-3 hidden rounded-xl bg-card px-4 py-3 shadow-raised sm:flex sm:items-center sm:gap-3 dark:border dark:border-hairline">
-              <span className="flex size-9 items-center justify-center rounded-full bg-warning text-white">
-                <BadgeCheck className="size-5" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs text-ink-muted">Persetujuan</p>
-                <p className="text-sm font-semibold text-ink">2 dari 2 pihak</p>
-              </div>
-            </div>
-          </div>
+      <section className="mx-auto max-w-5xl px-4 pt-14 pb-14 text-center duration-700 motion-safe:animate-in motion-safe:slide-in-from-bottom-3 sm:px-6 sm:pt-20">
+        <h1 className="mx-auto max-w-3xl font-display text-4xl leading-[1.15] font-semibold tracking-tight text-balance text-ink sm:text-6xl">
+          Kemitraan UMKM, tercatat{" "}
+          <span className="rounded-full bg-pop-yellow box-decoration-clone px-3 text-pop-ink">
+            sampai hasilnya
+          </span>
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-balance text-ink-muted">
+          Cari mitra, sepakati berdua, dan pantau progres sampai selesai.
+        </p>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button size="lg" className={SOLID} asChild>
+            <Link href="/register?peran=umkm">
+              Daftar sebagai UMKM <ArrowRight />
+            </Link>
+          </Button>
+          <Button size="lg" variant="outline" className={PLAIN} asChild>
+            <Link href="/register?peran=mitra">Daftar sebagai Mitra</Link>
+          </Button>
         </div>
+        <div className="mt-12">
+          <PartnershipPreview />
+        </div>
+        {statItems.length ? (
+          <dl className="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-4">
+            {statItems.map((s) => (
+              <div key={s.label} className="flex flex-col-reverse">
+                <dt className="text-sm text-ink-muted">{s.label}</dt>
+                <dd className="font-display text-3xl font-semibold text-ink tabular-nums">
+                  {s.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </section>
 
-      {/* Alur */}
-      <section id="alur" className="scroll-mt-20 bg-card py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-primary">Cara kerja</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              Dari kebutuhan sampai hasil, dalam satu catatan
-            </h2>
-            <p className="mt-3 text-ink-muted">
-              Titik terpenting adalah persetujuan dua pihak: kemitraan tidak bisa berjalan sebelum
-              keduanya setuju.
-            </p>
-          </div>
-          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FLOW.map((f, i) => (
-              <li
-                key={f.title}
-                className="group relative rounded-xl border border-hairline bg-canvas/50 p-6 transition hover:-translate-y-1 hover:border-primary/40 hover:bg-card hover:shadow-raised"
-              >
-                <span className="absolute top-5 right-5 text-4xl font-bold text-primary/10 transition group-hover:text-primary/20">
+      {/* Cara kerja */}
+      <section id="alur" className={SECTION}>
+        <SectionHeading title="Empat langkah, satu catatan">
+          Dari mencari mitra sampai hasil yang disetujui bersama.
+        </SectionHeading>
+        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.title}
+              className="group relative flex flex-col rounded-3xl border border-hairline bg-card p-6 transition duration-200 hover:-translate-y-1 hover:border-ink/30 hover:shadow-raised"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span
+                  className={cn(
+                    "flex size-12 items-center justify-center rounded-2xl text-pop-ink transition group-hover:-rotate-6",
+                    s.tone
+                  )}
+                >
+                  <s.icon className="size-6" aria-hidden="true" />
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="font-display text-5xl leading-none font-semibold text-hairline tabular-nums transition group-hover:text-ink-subtle"
+                >
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="flex size-12 items-center justify-center rounded-full bg-lightprimary text-primary">
-                  <f.icon className="size-5" aria-hidden="true" />
+              </div>
+              <p className="mt-6 text-xs font-semibold tracking-wider text-ink-subtle uppercase">
+                Langkah {i + 1}
+              </p>
+              <h3 className="mt-1 font-display text-2xl font-semibold text-ink">{s.title}</h3>
+              <p className="mt-2 leading-relaxed text-ink-muted">{s.text}</p>
+              {i < STEPS.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1/2 -right-6 z-10 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full border border-hairline bg-canvas text-ink-muted lg:flex"
+                >
+                  <ChevronRight className="size-4" />
                 </span>
-                <h3 className="mt-4 text-lg font-semibold text-ink">{f.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{f.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+              ) : null}
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* Peran */}
-      <section id="peran" className="scroll-mt-20 py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold text-primary">Untuk siapa</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              Tiga pihak, satu sumber data
-            </h2>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {ROLES.map((r) => (
-              <div
-                key={r.title}
-                className="rounded-xl bg-card p-6 shadow-card dark:border dark:border-hairline"
+      <section id="peran" className={SECTION}>
+        <SectionHeading title="Pilih peran Anda" />
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {ROLES.map((r) => (
+            <article
+              key={r.title}
+              className="flex flex-col rounded-3xl border border-hairline bg-card p-6"
+            >
+              <span
+                className={`flex size-12 items-center justify-center rounded-2xl text-pop-ink ${r.tone}`}
               >
-                <span className={`flex size-12 items-center justify-center rounded-xl ${r.tone}`}>
-                  <r.icon className="size-6" aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 text-xl font-semibold text-ink">{r.title}</h3>
-                <ul className="mt-4 flex flex-col gap-2.5">
-                  {r.points.map((p) => (
-                    <li key={p} className="flex items-start gap-2 text-sm text-ink-muted">
-                      <CheckCircle2
-                        className="mt-0.5 size-4 shrink-0 text-success"
-                        aria-hidden="true"
-                      />{" "}
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+                <r.icon className="size-6" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 font-display text-2xl font-semibold text-ink">{r.title}</h3>
+              <p className="mt-2 text-ink-muted">{r.text}</p>
+              <ul className="mt-5 mb-6 hidden flex-col gap-2 rounded-2xl bg-muted p-3 md:flex">
+                {r.sample.map((item) => (
+                  <li key={item} className="rounded-xl bg-card px-3 py-2 text-sm text-ink">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Button variant="outline" className={cn("mt-5 md:mt-auto", PLAIN)} asChild>
+                <Link href={r.cta.href}>
+                  {r.cta.label} <ArrowRight />
+                </Link>
+              </Button>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* UMKM unggulan */}
-      {featured.length ? (
-        <section className="pb-16 sm:pb-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-primary">Direktori</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink">
-                  UMKM terverifikasi
-                </h2>
-              </div>
-              <Button variant="outline" asChild>
-                <Link href="/umkm">
-                  Lihat semua <ArrowRight />
-                </Link>
-              </Button>
-            </div>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {featured.map((u) => (
-                <UmkmCard key={u.id} umkm={u} href={`/umkm/${u.slug}`} />
-              ))}
-            </div>
+      {/* Direktori */}
+      <section className={SECTION}>
+        <SectionHeading title="UMKM yang mencari mitra">
+          Pilih jenis kerja sama untuk menyaring direktori.
+        </SectionHeading>
+        <ul className="mt-6 flex flex-wrap justify-center gap-2">
+          {COLLAB_TYPES.filter((t) => t !== "lainnya").map((t) => (
+            <li key={t}>
+              <Link
+                href={`/umkm?needType=${t}`}
+                className="block rounded-full border border-hairline bg-card px-4 py-2 text-sm font-medium text-ink transition outline-none hover:-translate-y-0.5 hover:border-ink focus-visible:ring-[3px] focus-visible:ring-ring/40"
+              >
+                {COLLAB_TYPE_LABEL[t]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {featured.length ? (
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 max-sm:[&>*:nth-child(n+2)]:hidden">
+            {featured.map((u) => (
+              <UmkmCard key={u.id} umkm={u} href={`/umkm/${u.slug}`} />
+            ))}
           </div>
-        </section>
-      ) : null}
+        ) : null}
+        <div className="mt-8 text-center">
+          <Button variant="outline" className={PLAIN} asChild>
+            <Link href="/umkm">
+              Lihat semua UMKM <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      </section>
 
-      {/* CTA */}
+      {/* Tanya jawab */}
+      <section id="tanya" className={cn(SECTION, "max-w-3xl")}>
+        <SectionHeading title="Tanya jawab" />
+        <div className="mt-8 flex flex-col gap-3">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group rounded-2xl border border-hairline bg-card">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 font-semibold text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <Plus
+                  className="size-5 shrink-0 transition group-open:rotate-45"
+                  aria-hidden="true"
+                />
+              </summary>
+              <p className="px-5 pb-4 text-ink-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Ajakan penutup */}
       <section className="px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-primary px-6 py-12 text-center sm:px-12">
-          <div
-            aria-hidden="true"
-            className="absolute -top-16 -left-10 size-56 rounded-full bg-white/10"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -right-10 -bottom-20 size-64 rounded-full bg-white/10"
-          />
-          <h2 className="relative text-3xl font-bold text-white sm:text-4xl">
-            Ubah pertemuan bisnis menjadi kemitraan yang tercatat
+        <div className="mx-auto max-w-6xl rounded-3xl bg-ink px-6 py-12 text-center sm:px-12 dark:border dark:border-hairline dark:bg-card dark:bg-[radial-gradient(ellipse_at_top,rgb(242_201_76/0.14),transparent_65%)]">
+          <h2 className="font-display text-3xl font-semibold text-balance text-canvas sm:text-4xl dark:text-ink">
+            Mulai kemitraan pertama Anda
           </h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-white/85">
-            Daftar gratis sebagai UMKM atau Mitra Industri. Akun Pemerintah Daerah dibuat oleh
-            administrator.
-          </p>
-          <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Button
               size="lg"
-              className="bg-white text-primary shadow-none hover:bg-white/90"
+              className="bg-canvas text-ink shadow-none hover:bg-canvas/85 dark:bg-pop-yellow dark:text-pop-ink dark:hover:bg-pop-yellow/85"
               asChild
             >
-              <Link href="/register">Daftar sekarang</Link>
+              <Link href="/register?peran=umkm">Daftar sebagai UMKM</Link>
             </Button>
             <Button
               size="lg"
               variant="outline"
-              className="border-white/50 bg-transparent text-white hover:border-white hover:text-white"
+              className="border-canvas/40 bg-transparent text-canvas hover:border-canvas hover:text-canvas dark:border-hairline dark:bg-transparent dark:text-ink dark:hover:border-ink dark:hover:bg-transparent dark:hover:text-ink"
               asChild
             >
-              <Link href="/login">Saya sudah punya akun</Link>
+              <Link href="/register?peran=mitra">Daftar sebagai Mitra</Link>
             </Button>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

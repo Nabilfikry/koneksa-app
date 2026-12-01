@@ -6,7 +6,7 @@ Better Auth di-mount sebagai HTTP endpoint di `/api/auth/*` pada Fastify. Seluru
 ## 1. Topologi dan cara memanggil API
 
 - **Satu origin untuk browser**: di lokal menggunakan Route Handler proxy dinamis (`/api/auth/*`, `/trpc/*`, `/api/health` via `apps/web/src/lib/proxy.ts` → NestJS `:4000`); di produksi menggunakan reverse proxy VPS atau proxy runtime yang sama agar cookie sesi HTTP-only Better Auth berlaku tanpa hambatan CORS lintas domain.
-- `apps/server/src/index.ts` mengekspor `export type AppRouter = ...` dari `TrpcService`. Frontend mengimpor `import type { AppRouter } from "server"` (via `dist/src/index.d.ts`) dan membangun klien di:
+- `apps/server/src/contract.ts` mengekspor `export type AppRouter = ...` dari `TrpcService`. Frontend mengimpor `import type { AppRouter } from "server/contract"` (via `dist/src/contract.d.ts`) dan membangun klien di:
   - **Client Components**: `apps/web/src/lib/trpc/client.tsx` (`useTRPC()`, `useTRPCClient()`, TanStack Query).
   - **Server Components / Route Handlers**: `apps/web/src/lib/trpc/server.ts` (`createServerTrpcClient()`, meneruskan header `cookie` dari `cookies()` Next.js).
 - **Jangan menulis ulang tipe DTO request/response secara manual** di `apps/web`.

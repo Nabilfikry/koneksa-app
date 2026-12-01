@@ -18,7 +18,7 @@ import superjson from "superjson";
 import { createNestApp } from "../src/app.bootstrap.js";
 import { DbService } from "../src/db/db.service.js";
 import { users } from "../src/db/schema/index.js";
-import type { AppRouter } from "../src/index.js";
+import type { AppRouter } from "../src/contract.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "";
 const isLocalTestDb =

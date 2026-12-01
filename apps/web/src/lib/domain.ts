@@ -5,9 +5,9 @@ import {
   PROPOSAL_STATUS_LABEL,
   type PartnershipStatus,
   type ProposalStatus,
-} from "server";
+} from "server/contract";
 
-export * from "server";
+export * from "server/contract";
 
 export type Tone = "primary" | "secondary" | "success" | "warning" | "error" | "info" | "neutral";
 

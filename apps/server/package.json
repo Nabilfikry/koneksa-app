@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "main": "./dist/src/main.js",
-  "types": "./dist/src/index.d.ts",
+  "types": "./dist/src/contract.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/src/index.d.ts",
-      "default": "./dist/src/index.js"
+    "./contract": {
+      "types": "./dist/src/contract.d.ts",
+      "default": "./dist/src/contract.js"
     }
   },
   "scripts": {

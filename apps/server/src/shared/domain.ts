@@ -1,6 +1,6 @@
 /**
  * Konstanta domain KONEKSA Core yang dipakai bersama server (validasi, DB enum)
- * dan web (label, filter). Diekspor runtime lewat `server` package (src/index.ts).
+ * dan web (label, filter). Diekspor runtime lewat `server/contract` (src/contract.ts).
  */
 
 export const CATEGORIES = [

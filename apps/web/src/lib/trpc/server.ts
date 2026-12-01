@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
-import type { AppRouter } from "server";
+import type { AppRouter } from "server/contract";
 import { backendUrl } from "@/lib/backend-url";
 
 /**

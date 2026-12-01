@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import superjson from "superjson";
-import { PARTNERSHIP_STATUSES, type AppRouter } from "server";
+import { PARTNERSHIP_STATUSES, type AppRouter } from "server/contract";
 
 describe("Kontrak tRPC end-to-end (web -> server)", () => {
   it("menyediakan procedure modul KONEKSA Core dengan tipe dari server", () => {

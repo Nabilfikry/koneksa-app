@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
-import type { AppRouter } from "server";
+import type { AppRouter } from "server/contract";
 import { useTRPC } from "@/lib/trpc/client";
 
 type Outputs = inferRouterOutputs<AppRouter>;

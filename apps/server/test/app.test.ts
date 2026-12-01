@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { after, before, describe, it } from "node:test";
 import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import superjson from "superjson";
 import { createNestApp } from "../src/app.bootstrap.js";
-import type { AppRouter } from "../src/index.js";
+import type { AppRouter } from "../src/contract.js";
+import handler from "../src/main.js";
 import {
   assertAuthenticated,
   assertOwnership,
@@ -114,5 +116,37 @@ describe("RBAC and Ownership Guards", () => {
       message: /tidak ditemukan/,
     });
     assert.doesNotThrow(() => assertOwnership("user-2", "admin-1", "admin"));
+  });
+});
+
+describe("Vercel Serverless Handler (src/main.ts)", () => {
+  it("serves HTTP and tRPC requests via default-exported Node handler", async () => {
+    process.env.NODE_ENV = "test";
+    const server = createServer((req, res) => {
+      void handler(req, res);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : 4002;
+    const url = `http://127.0.0.1:${port}`;
+    try {
+      const rootRes = await fetch(`${url}/`);
+      assert.equal(rootRes.status, 200);
+      const rootBody = (await rootRes.json()) as { name: string; status: string };
+      assert.equal(rootBody.name, "KONEKSA API");
+      assert.equal(rootBody.status, "running");
+
+      const trpcClient = createTRPCClient<AppRouter>({
+        links: [httpBatchLink({ url: `${url}/trpc`, transformer: superjson })],
+      });
+      await assert.rejects(
+        () => trpcClient.auth.me.query(),
+        (err: unknown) => err instanceof TRPCClientError && err.data?.code === "UNAUTHORIZED"
+      );
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
+    }
   });
 });

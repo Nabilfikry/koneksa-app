@@ -238,9 +238,10 @@ export class ProposalService {
     if (!row || (row.senderOrgId !== orgId && row.receiverOrgId !== orgId)) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Proposal tidak ditemukan" });
     }
-    const [decorated] = await this.decorate(orgId, [row]);
-    const partnership =
-      row.status === "accepted" ? await this.partnerships.findIdByProposal(row.id) : null;
+    const [[decorated], partnership] = await Promise.all([
+      this.decorate(orgId, [row]),
+      row.status === "accepted" ? this.partnerships.findIdByProposal(row.id) : null,
+    ]);
     return { ...decorated!, partnershipId: partnership };
   }
 

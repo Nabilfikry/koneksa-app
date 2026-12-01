@@ -43,7 +43,20 @@ const mapDomainErrors = t.middleware(async ({ next }) => {
   return res;
 });
 
-export const publicProcedure = t.procedure.use(mapDomainErrors);
+/** Procedure di atas ambang ini dicatat ke log agar bottleneck terlihat tanpa APM. */
+const SLOW_PROCEDURE_MS = Number(process.env.TRPC_SLOW_MS ?? 300);
+
+const timing = t.middleware(async ({ path, type, next }) => {
+  const start = performance.now();
+  const res = await next();
+  const ms = performance.now() - start;
+  if (ms >= SLOW_PROCEDURE_MS && process.env.NODE_ENV !== "test") {
+    console.warn(`[trpc] lambat: ${type} ${path} ${ms.toFixed(0)}ms`);
+  }
+  return res;
+});
+
+export const publicProcedure = t.procedure.use(timing).use(mapDomainErrors);
 
 export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   assertAuthenticated(ctx.user);

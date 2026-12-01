@@ -58,6 +58,13 @@ function createBetterAuth(db: DbService["db"], mail: MailService) {
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
+      // Data sesi ditandatangani & disimpan di cookie selama 5 menit sehingga setiap
+      // request tRPC tidak perlu membaca tabel sessions/users. Konsekuensi: perubahan
+      // role/status akun oleh admin baru berlaku paling lambat 5 menit kemudian.
+      cookieCache: {
+        enabled: env.NODE_ENV !== "test",
+        maxAge: 5 * 60,
+      },
     },
     // FR-01.1: verifikasi email. Mode dev: tautan ditulis ke log + outbox.
     emailVerification: {

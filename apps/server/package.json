@@ -16,6 +16,7 @@
     "dev:watch": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "dev:serve": "bun --watch dist/src/main.js",
     "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module' }))\"",
+    "build:vercel": "tsc -p tsconfig.build.json && bun build dist/src/main.js --target=node --format=esm --outfile=dist/src/main.bundle.js --external=@nestjs/microservices --external=@nestjs/websockets --external=@nestjs/websockets/socket-module --external=@nestjs/microservices/microservices-module --external=@nestjs/platform-express --external=@fastify/multipart --external=class-transformer --external=class-validator --external=@fastify/view --external=@fastify/static && node -e \"const fs=require('node:fs');fs.renameSync('dist/src/main.bundle.js','dist/src/main.js');fs.writeFileSync('dist/package.json',JSON.stringify({type:'module'}));\"",
     "start": "node dist/src/main.js",
     "check": "tsc --noEmit",
     "lint": "prettier --check . && eslint .",

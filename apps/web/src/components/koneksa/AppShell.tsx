@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Building2,
@@ -38,6 +38,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { signOut } from "@/lib/auth/client";
 import { initials } from "@/lib/format";
+import { useMe } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
@@ -145,6 +146,14 @@ interface ShellUser {
   orgName?: string | null;
 }
 
+/** Identitas di shell dibaca dari cache `auth.me` sehingga ikut terbarui tanpa reload. */
+function useShellUser(variant: ShellVariant): ShellUser {
+  const me = useMe();
+  return variant === "pemda"
+    ? { name: me.name, email: me.email, emailVerified: true, orgName: me.name }
+    : { name: me.name, email: me.email, emailVerified: me.emailVerified, orgName: me.org?.name };
+}
+
 function isActive(pathname: string, item: NavItem) {
   return item.exact
     ? pathname === item.href
@@ -154,16 +163,8 @@ function isActive(pathname: string, item: NavItem) {
 function useBadges(variant: ShellVariant) {
   const trpc = useTRPC();
   const enabled = variant !== "pemda";
-  const proposal = useQuery({
-    ...trpc.proposal.pendingCount.queryOptions(),
-    enabled,
-    staleTime: 30_000,
-  });
-  const dash = useQuery({
-    ...trpc.partnership.dashboard.queryOptions(),
-    enabled,
-    staleTime: 30_000,
-  });
+  const proposal = useQuery({ ...trpc.proposal.pendingCount.queryOptions(), enabled });
+  const dash = useQuery({ ...trpc.partnership.dashboard.queryOptions(), enabled });
   const tasks = dash.data?.tasks.filter((t) => t.kind !== "update_progress").length ?? 0;
   return { proposal: proposal.data ?? 0, tasks };
 }
@@ -235,16 +236,54 @@ function NavLinks({
 
 function useLogout() {
   const router = useRouter();
+  const qc = useQueryClient();
   return async () => {
     const res = await signOut();
     if (res.error) {
       toast.error("Gagal keluar. Coba lagi.");
       return;
     }
+    // Cache berisi data milik akun ini; wajib dibuang sebelum akun lain masuk.
+    qc.clear();
     toast.success("Anda telah keluar.");
     router.replace("/login");
     router.refresh();
   };
+}
+
+/**
+ * Setelah shell tampil, data daftar utama diambil bertahap di background sehingga
+ * pindah menu berikutnya langsung membaca cache. Data yang masih segar tidak di-fetch ulang.
+ */
+function useBackgroundPrefetch(variant: ShellVariant) {
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  useEffect(() => {
+    const tasks: (() => Promise<void>)[] =
+      variant === "pemda"
+        ? [
+            () => qc.prefetchQuery(trpc.monitoring.summary.queryOptions()),
+            () => qc.prefetchQuery(trpc.monitoring.partnerships.queryOptions({})),
+          ]
+        : [
+            () => qc.prefetchQuery(trpc.partnership.list.queryOptions()),
+            () => qc.prefetchQuery(trpc.proposal.list.queryOptions({ box: "all" })),
+            () =>
+              qc.prefetchQuery(
+                trpc.proposal.list.queryOptions({ box: "inbox", status: "pending" })
+              ),
+            () => qc.prefetchQuery(trpc.organization.mine.queryOptions()),
+            ...(variant === "umkm"
+              ? [
+                  () => qc.prefetchQuery(trpc.need.list.queryOptions()),
+                  () => qc.prefetchQuery(trpc.product.list.queryOptions({ status: "active" })),
+                ]
+              : []),
+          ];
+    // Ditunda sedikit agar tidak berebut koneksi dengan data halaman yang sedang dibuka.
+    const timer = setTimeout(() => tasks.forEach((run) => void run()), 800);
+    return () => clearTimeout(timer);
+  }, [variant, trpc, qc]);
 }
 
 function ProfileCard({
@@ -286,15 +325,9 @@ function ProfileCard({
   );
 }
 
-export function AppShell({
-  variant,
-  user,
-  children,
-}: {
-  variant: ShellVariant;
-  user: ShellUser;
-  children: ReactNode;
-}) {
+export function AppShell({ variant, children }: { variant: ShellVariant; children: ReactNode }) {
+  const user = useShellUser(variant);
+  useBackgroundPrefetch(variant);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname() ?? "";

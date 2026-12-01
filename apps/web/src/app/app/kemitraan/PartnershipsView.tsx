@@ -8,10 +8,12 @@ import { PageHeader } from "@/components/koneksa/PageHeader";
 import { PartnershipRow } from "@/components/koneksa/PartnershipRow";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PARTNERSHIP_STATUSES, partnershipLabel, type PartnershipStatus } from "@/lib/domain";
+import { useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
-export function PartnershipsView({ orgId }: { orgId: string }) {
+export function PartnershipsView() {
+  const orgId = useMyOrg().id;
   const trpc = useTRPC();
   const [status, setStatus] = useState<PartnershipStatus | undefined>();
   const all = useQuery(trpc.partnership.list.queryOptions());

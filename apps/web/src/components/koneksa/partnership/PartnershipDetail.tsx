@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { COLLAB_TYPE_LABEL, PARTNERSHIP_TONE, partnershipLabel } from "@/lib/domain";
 import { errorMessage } from "@/lib/errors";
 import { daysSince, formatDateId, formatDateTime, formatRupiah, timeAgo } from "@/lib/format";
+import { usePartnershipSummary, type PartnershipSummary } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
@@ -113,10 +114,53 @@ function Stepper({ status }: { status: string }) {
   );
 }
 
+/**
+ * Ringkasan yang sudah ada di cache daftar/dashboard ditampilkan seketika (judul, status,
+ * tahapan) sementara detail lengkap (kesepakatan, progres, riwayat) masih dimuat.
+ * Panel aksi sengaja tidak ditampilkan sampai data lengkap tiba agar tombol selalu akurat.
+ */
+function DetailPreview({
+  p,
+  crumbs,
+}: {
+  p: PartnershipSummary;
+  crumbs: { label: string; href?: string }[];
+}) {
+  return (
+    <>
+      <PageHeader title={p.title} crumbs={[...crumbs, { label: p.title }]} />
+      <div className="grid gap-6 xl:grid-cols-[1fr_340px]" aria-busy="true">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardContent className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={PARTNERSHIP_TONE[p.status]}>
+                  {partnershipLabel(p.status)}
+                </StatusBadge>
+                <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-primary">
+                  {COLLAB_TYPE_LABEL[p.type]}
+                </span>
+                <span className="ml-auto text-xs text-ink-subtle">
+                  Aktivitas terakhir {timeAgo(p.lastActivityAt)}
+                </span>
+              </div>
+              <Stepper status={p.status} />
+              <Skeleton className="h-24 rounded-xl" />
+            </CardContent>
+          </Card>
+          <Skeleton className="h-72 rounded-xl" />
+        </div>
+        <Skeleton className="h-64 rounded-xl" />
+      </div>
+    </>
+  );
+}
+
 export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/app" | "/pemda" }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
   const q = useQuery(trpc.partnership.get.queryOptions({ id }));
+  const summary = usePartnershipSummary(id);
   const invalidate = () => qc.invalidateQueries({ queryKey: trpc.partnership.pathKey() });
   const onError = (err: unknown) => toast.error(errorMessage(err));
 
@@ -173,6 +217,7 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
         ];
 
   if (q.isLoading) {
+    if (summary) return <DetailPreview p={summary} crumbs={crumbsBase} />;
     return (
       <div className="flex flex-col gap-6">
         <Skeleton className="h-24 rounded-xl" />

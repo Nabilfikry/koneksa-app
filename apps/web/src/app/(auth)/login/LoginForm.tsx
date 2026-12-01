@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
 import { PasswordInput } from "@/components/koneksa/PasswordInput";
@@ -18,6 +19,7 @@ function safeNext(next: string | null) {
 
 export function LoginForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [email, setEmail] = useState("");
@@ -49,6 +51,8 @@ export function LoginForm() {
       return;
     }
     const role = (res.data?.user as { role?: string } | undefined)?.role;
+    // Buang cache akun sebelumnya (jika ada) agar data lintas akun tidak tercampur.
+    queryClient.clear();
     toast.success("Berhasil masuk. Selamat datang kembali!");
     router.replace(next ?? (role === "pemda" || role === "admin" ? "/pemda" : "/app"));
     router.refresh();

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DirectoryView } from "@/components/koneksa/DirectoryView";
 import { PageHeader } from "@/components/koneksa/PageHeader";
-import { requireOrgType } from "@/lib/org";
+import { OrgTypeGate } from "@/lib/me";
 
 export const metadata: Metadata = { title: "Cari UMKM" };
 
@@ -11,15 +11,14 @@ export default async function FindUmkmPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireOrgType("mitra");
   return (
-    <>
+    <OrgTypeGate type="mitra">
       <PageHeader
         title="Cari UMKM"
         description="Filter berdasarkan jenis kebutuhan yang dipublikasikan UMKM, lalu buka profil untuk mengirim proposal."
         crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Cari UMKM" }]}
       />
       <DirectoryView searchParams={await searchParams} basePath="/app/cari" />
-    </>
+    </OrgTypeGate>
   );
 }

@@ -171,13 +171,34 @@ export function ProductsView() {
   const [dialogKey, setDialogKey] = useState(0);
   const [open, setOpen] = useState(false);
   const list = useQuery(trpc.product.list.queryOptions({ status: tab }));
+  // Optimistic: produk langsung pindah dari tab aktif/arsip; dikembalikan bila server menolak.
+  // Pengarsipan bisa diurungkan dari toast.
+  const listKey = trpc.product.list.queryKey({ status: tab });
   const archive = useMutation(
     trpc.product.setArchived.mutationOptions({
-      onSuccess: (r) => {
-        toast.success(r.archivedAt ? "Produk diarsipkan." : "Produk diaktifkan kembali.");
-        qc.invalidateQueries({ queryKey: trpc.product.pathKey() });
+      onMutate: async ({ id }) => {
+        await qc.cancelQueries({ queryKey: listKey });
+        const previous = qc.getQueryData(listKey);
+        qc.setQueryData(listKey, (old) => old?.filter((p) => p.id !== id));
+        return { previous };
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err, _vars, ctx) => {
+        qc.setQueryData(listKey, ctx?.previous);
+        toast.error(errorMessage(err));
+      },
+      onSuccess: (r, vars) => {
+        if (r.archivedAt) {
+          toast.success("Produk diarsipkan.", {
+            action: {
+              label: "Urungkan",
+              onClick: () => archive.mutate({ id: vars.id, archived: false }),
+            },
+          });
+        } else {
+          toast.success("Produk diaktifkan kembali.");
+        }
+      },
+      onSettled: () => qc.invalidateQueries({ queryKey: trpc.product.pathKey() }),
     })
   );
 
@@ -244,7 +265,6 @@ export function ProductsView() {
                     <Button
                       variant="outline"
                       size="sm"
-                      loading={archive.isPending && archive.variables?.id === p.id}
                       onClick={() => archive.mutate({ id: p.id, archived: false })}
                     >
                       <ArchiveRestore /> Aktifkan
@@ -255,9 +275,7 @@ export function ProductsView() {
                       description={`"${p.name}" tidak akan tampil di profil publik. Anda bisa mengaktifkannya kembali kapan saja.`}
                       confirmLabel="Arsipkan"
                       tone="destructive"
-                      onConfirm={(r) =>
-                        archive.mutateAsync({ id: p.id, archived: true }).then(() => r)
-                      }
+                      onConfirm={async () => archive.mutate({ id: p.id, archived: true })}
                       trigger={
                         <Button variant="soft-error" size="sm">
                           <Archive /> Arsipkan

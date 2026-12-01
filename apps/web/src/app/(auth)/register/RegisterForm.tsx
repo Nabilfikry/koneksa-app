@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, Check, Store, UserPlus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
 import { PasswordInput } from "@/components/koneksa/PasswordInput";
@@ -24,6 +25,7 @@ const ROLES = [
 
 export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [role, setRole] = useState<"umkm" | "mitra">(defaultRole);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -62,6 +64,8 @@ export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" })
       if (/terdaftar/.test(msg)) setErrors({ email: msg });
       return;
     }
+    // Buang cache akun sebelumnya (jika ada) agar data lintas akun tidak tercampur.
+    queryClient.clear();
     toast.success("Akun dibuat. Tautan verifikasi email telah dikirim.");
     router.replace("/onboarding");
     router.refresh();

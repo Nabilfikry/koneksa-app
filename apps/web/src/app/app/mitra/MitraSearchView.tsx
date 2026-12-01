@@ -19,10 +19,12 @@ import {
   type CollabType,
   type PartnerKind,
 } from "@/lib/domain";
+import { useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 
 /** UMKM mencari Mitra berdasarkan jenis dukungan, lalu mengirim proposal (FR-12.1, FR-16.2). */
-export function MitraSearchView({ published }: { published: boolean }) {
+export function MitraSearchView() {
+  const published = useMyOrg().status === "published";
   const trpc = useTRPC();
   const [q, setQ] = useState("");
   const [supportType, setSupportType] = useState<CollabType | "">("");

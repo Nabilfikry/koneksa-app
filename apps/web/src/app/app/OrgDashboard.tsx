@@ -26,6 +26,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLLAB_TYPE_LABEL, PARTNERSHIP_CHART_COLOR, partnershipLabel } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
+import { useMe, useMyOrg } from "@/lib/me";
+import { intentProps, usePrefetchDetail } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 
 const TASK_META = {
@@ -51,14 +53,11 @@ const TASK_META = {
   },
 } as const;
 
-export function OrgDashboard({
-  name,
-  org,
-}: {
-  name: string;
-  org: { id: string; type: "umkm" | "mitra"; name: string; status: "draft" | "published" };
-}) {
+export function OrgDashboard() {
+  const { name } = useMe();
+  const org = useMyOrg();
   const trpc = useTRPC();
+  const prefetch = usePrefetchDetail();
   const dash = useQuery(trpc.partnership.dashboard.queryOptions());
   const inbox = useQuery(trpc.proposal.list.queryOptions({ box: "inbox", status: "pending" }));
 
@@ -179,6 +178,7 @@ export function OrgDashboard({
                   <Link
                     key={`${t.kind}-${t.partnership.id}`}
                     href={`/app/kemitraan/${t.partnership.id}`}
+                    {...intentProps(() => prefetch.partnership(t.partnership.id))}
                     className="group flex items-center gap-3 rounded-xl border border-hairline p-3.5 transition hover:border-primary/40 hover:bg-lightprimary/40"
                   >
                     <span
@@ -297,6 +297,7 @@ export function OrgDashboard({
                 <Link
                   key={p.id}
                   href={`/app/proposal/${p.id}`}
+                  {...intentProps(() => prefetch.proposal(p.id))}
                   className="flex items-center gap-3 rounded-xl p-2.5 transition hover:bg-lightprimary/50"
                 >
                   <OrgAvatar name={p.sender?.name ?? "?"} logoUrl={p.sender?.logoUrl} size="sm" />

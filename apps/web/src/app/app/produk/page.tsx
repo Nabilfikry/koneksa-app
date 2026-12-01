@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { requireOrgType } from "@/lib/org";
+import { OrgTypeGate } from "@/lib/me";
 import { ProductsView } from "./ProductsView";
 
 export const metadata: Metadata = { title: "Produk" };
 
-export default async function ProductsPage() {
-  await requireOrgType("umkm");
-  return <ProductsView />;
+export default function ProductsPage() {
+  return (
+    <OrgTypeGate type="umkm">
+      <ProductsView />
+    </OrgTypeGate>
+  );
 }

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { requireOrgType } from "@/lib/org";
+import { OrgTypeGate } from "@/lib/me";
 import { NeedsView } from "./NeedsView";
 
 export const metadata: Metadata = { title: "Kebutuhan kerja sama" };
 
-export default async function NeedsPage() {
-  await requireOrgType("umkm");
-  return <NeedsView />;
+export default function NeedsPage() {
+  return (
+    <OrgTypeGate type="umkm">
+      <NeedsView />
+    </OrgTypeGate>
+  );
 }

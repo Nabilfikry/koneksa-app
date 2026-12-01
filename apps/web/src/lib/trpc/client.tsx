@@ -13,7 +13,13 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30 * 1000,
+        // Data dianggap segar 60 detik: pindah halaman dalam rentang ini memakai cache
+        // tanpa request ulang. Setelahnya data lama tetap tampil seketika sambil
+        // diperbarui di belakang (stale-while-revalidate).
+        staleTime: 60 * 1000,
+        // Cache halaman yang ditinggalkan disimpan 30 menit agar kembali ke halaman
+        // tersebut tidak menampilkan skeleton lagi.
+        gcTime: 30 * 60 * 1000,
         retry: 1,
       },
     },

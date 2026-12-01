@@ -389,18 +389,21 @@ export class PartnershipService {
 
   private async decorate(rows: PartnershipRow[]) {
     const orgIds = [...new Set(rows.flatMap((r) => [r.umkmOrgId, r.mitraOrgId]))];
-    const summaries = await this.orgs.summaries(orgIds);
     const ids = rows.map((r) => r.id);
-    const latest = ids.length
-      ? await this.db
-          .selectDistinctOn([progressUpdates.partnershipId], {
-            partnershipId: progressUpdates.partnershipId,
-            progressPct: progressUpdates.progressPct,
-          })
-          .from(progressUpdates)
-          .where(inArray(progressUpdates.partnershipId, ids))
-          .orderBy(progressUpdates.partnershipId, desc(progressUpdates.createdAt))
-      : [];
+    // Ringkasan organisasi & progres terakhir independen -> dijalankan paralel.
+    const [summaries, latest] = await Promise.all([
+      this.orgs.summaries(orgIds),
+      ids.length
+        ? this.db
+            .selectDistinctOn([progressUpdates.partnershipId], {
+              partnershipId: progressUpdates.partnershipId,
+              progressPct: progressUpdates.progressPct,
+            })
+            .from(progressUpdates)
+            .where(inArray(progressUpdates.partnershipId, ids))
+            .orderBy(progressUpdates.partnershipId, desc(progressUpdates.createdAt))
+        : Promise.resolve([]),
+    ]);
     const pct = new Map(latest.map((l) => [l.partnershipId, l.progressPct]));
     const cutoff = stalledCutoff();
     return rows.map((r) => ({
@@ -436,8 +439,8 @@ export class PartnershipService {
     if (!p || (viewerOrgId && p.umkmOrgId !== viewerOrgId && p.mitraOrgId !== viewerOrgId)) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Kemitraan tidak ditemukan" });
     }
-    const [decorated] = await this.decorate([p]);
-    const [versions, approvalRows, progress, result, timeline] = await Promise.all([
+    const [[decorated], versions, approvalRows, progress, result, timeline] = await Promise.all([
+      this.decorate([p]),
       this.db
         .select()
         .from(agreementVersions)
@@ -479,7 +482,21 @@ export class PartnershipService {
   // ---------- Agregat dashboard & monitoring (FR-19, FR-29, FR-30.2) ----------
 
   async orgDashboard(orgId: string) {
-    const rows = await this.listForOrg(orgId);
+    // Persetujuan milik org diambil paralel dengan daftar kemitraan (bukan menunggu daftar dulu).
+    const [rows, myApprovals] = await Promise.all([
+      this.listForOrg(orgId),
+      this.db
+        .select({ partnershipId: approvals.partnershipId, version: approvals.version })
+        .from(approvals)
+        .innerJoin(partnerships, eq(partnerships.id, approvals.partnershipId))
+        .where(
+          and(
+            eq(approvals.orgId, orgId),
+            eq(approvals.subject, "agreement"),
+            eq(partnerships.status, "awaiting_approval")
+          )
+        ),
+    ]);
     const byStatus = Object.fromEntries(
       (
         [
@@ -493,19 +510,6 @@ export class PartnershipService {
       ).map((s) => [s, rows.filter((r) => r.status === s).length])
     ) as Record<PartnershipStatus, number>;
 
-    const awaitingIds = rows.filter((r) => r.status === "awaiting_approval").map((r) => r.id);
-    const myApprovals = awaitingIds.length
-      ? await this.db
-          .select({ partnershipId: approvals.partnershipId, version: approvals.version })
-          .from(approvals)
-          .where(
-            and(
-              inArray(approvals.partnershipId, awaitingIds),
-              eq(approvals.subject, "agreement"),
-              eq(approvals.orgId, orgId)
-            )
-          )
-      : [];
     const approvedSet = new Set(myApprovals.map((a) => `${a.partnershipId}:${a.version}`));
 
     type TaskKind =

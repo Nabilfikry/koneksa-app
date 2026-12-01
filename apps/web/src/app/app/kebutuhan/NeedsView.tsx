@@ -148,13 +148,34 @@ export function NeedsView() {
   const [editing, setEditing] = useState<Need | null>(null);
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
+  // Optimistic: status kartu langsung berubah; dikembalikan bila server menolak.
+  // Menutup kebutuhan bisa diurungkan dari toast tanpa dialog konfirmasi.
+  const listKey = trpc.need.list.queryKey();
   const toggle = useMutation(
     trpc.need.setStatus.mutationOptions({
-      onSuccess: (r) => {
-        toast.success(r.status === "open" ? "Kebutuhan dibuka kembali." : "Kebutuhan ditutup.");
-        qc.invalidateQueries({ queryKey: trpc.need.pathKey() });
+      onMutate: async ({ id, status }) => {
+        await qc.cancelQueries({ queryKey: listKey });
+        const previous = qc.getQueryData(listKey);
+        qc.setQueryData(listKey, (old) => old?.map((n) => (n.id === id ? { ...n, status } : n)));
+        return { previous };
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err, _vars, ctx) => {
+        qc.setQueryData(listKey, ctx?.previous);
+        toast.error(errorMessage(err));
+      },
+      onSuccess: (r, vars) => {
+        if (r.status === "open") {
+          toast.success("Kebutuhan dibuka kembali.");
+        } else {
+          toast.success("Kebutuhan ditutup.", {
+            action: {
+              label: "Urungkan",
+              onClick: () => toggle.mutate({ id: vars.id, status: "open" }),
+            },
+          });
+        }
+      },
+      onSettled: () => qc.invalidateQueries({ queryKey: trpc.need.pathKey() }),
     })
   );
   const openDialog = (n: Need | null) => {
@@ -206,7 +227,6 @@ export function NeedsView() {
                 <Button
                   variant="outline"
                   size="sm"
-                  loading={toggle.isPending && toggle.variables?.id === n.id}
                   onClick={() =>
                     toggle.mutate({ id: n.id, status: n.status === "open" ? "closed" : "open" })
                   }

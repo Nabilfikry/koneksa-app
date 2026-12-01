@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, LogOut, Monitor, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
@@ -14,6 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
 import { formatDateTime } from "@/lib/format";
+import { useMe } from "@/lib/me";
+import { useTRPC } from "@/lib/trpc/client";
 
 type SessionRow = {
   id: string;
@@ -25,14 +26,10 @@ type SessionRow = {
 };
 
 /** FR-01.2, FR-02.1, FR-02.2: profil akun, ganti password, dan sesi multi-perangkat. */
-export function AccountSettings({
-  user,
-  dashboardHref,
-}: {
-  user: { name: string; email: string; emailVerified: boolean; role: string };
-  dashboardHref: string;
-}) {
-  const router = useRouter();
+export function AccountSettings({ dashboardHref }: { dashboardHref: string }) {
+  const user = useMe();
+  const trpc = useTRPC();
+  const qc = useQueryClient();
   const session = authClient.useSession();
   const [name, setName] = useState(user.name);
   const [savingName, setSavingName] = useState(false);
@@ -58,7 +55,8 @@ export function AccountSettings({
     setSavingName(false);
     if (res.error) return toast.error("Gagal menyimpan nama.");
     toast.success("Nama diperbarui.");
-    router.refresh();
+    // Nama di shell & dashboard dibaca dari cache auth.me; cukup invalidasi, tanpa reload halaman.
+    void qc.invalidateQueries({ queryKey: trpc.auth.pathKey() });
   }
 
   async function changePassword(e: React.FormEvent) {

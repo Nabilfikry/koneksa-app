@@ -77,8 +77,12 @@ export function OrgProfileForm({
         toast.success("Profil tersimpan.");
         qc.invalidateQueries({ queryKey: trpc.organization.pathKey() });
         qc.invalidateQueries({ queryKey: trpc.auth.pathKey() });
-        if (redirectTo) router.replace(redirectTo);
-        router.refresh();
+        // Onboarding pindah ke area /app yang layout-nya perlu sesi terbaru dari server;
+        // di halaman profil cukup invalidasi cache tanpa merender ulang seluruh halaman.
+        if (redirectTo) {
+          router.replace(redirectTo);
+          router.refresh();
+        }
       },
       onError: (err) => {
         setErrors(fieldErrors(err));

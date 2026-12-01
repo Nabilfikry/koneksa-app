@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { AlertTriangle, ChevronRight } from "lucide-react";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
@@ -11,6 +13,7 @@ import {
   type PartnershipStatus,
 } from "@/lib/domain";
 import { daysSince, timeAgo } from "@/lib/format";
+import { intentProps, usePrefetchDetail } from "@/lib/query-cache";
 
 export interface PartnershipRowData {
   id: string;
@@ -35,9 +38,11 @@ export function PartnershipRow({
   myOrgId?: string;
 }) {
   const counterpart = myOrgId ? (p.umkm?.id === myOrgId ? p.mitra : p.umkm) : null;
+  const prefetch = usePrefetchDetail();
   return (
     <Link
       href={href}
+      {...intentProps(() => prefetch.partnership(p.id))}
       className="group flex flex-col gap-4 rounded-xl border border-hairline bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none md:flex-row md:items-center"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">

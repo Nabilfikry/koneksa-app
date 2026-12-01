@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CheckCircle2, Circle, ExternalLink, Globe, Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -31,7 +30,6 @@ export function PublishCard({
 }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const router = useRouter();
   const products = useQuery({
     ...trpc.product.list.queryOptions({ status: "active" }),
     enabled: type === "umkm",
@@ -46,8 +44,9 @@ export function PublishCard({
             ? "Profil dipublikasikan ke direktori."
             : "Profil dikembalikan ke draft."
         );
+        // Status publikasi juga tampil dari cache auth.me (dashboard, Cari Mitra).
         qc.invalidateQueries({ queryKey: trpc.organization.pathKey() });
-        router.refresh();
+        qc.invalidateQueries({ queryKey: trpc.auth.pathKey() });
       },
       onError: (err) => toast.error(errorMessage(err)),
     })

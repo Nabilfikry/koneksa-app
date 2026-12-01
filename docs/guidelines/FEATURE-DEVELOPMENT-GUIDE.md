@@ -44,6 +44,13 @@ Frontend KONEKSA mengutamakan pengalaman pengguna (*user experience*) yang inter
   - *Interactive Empty States*: Gunakan `EmptyState` dengan ikon Lucide, deskripsi ramah, dan tombol aksi (CTA).
   - *Animasi Halus*: Terapkan transisi ringan dengan `motion/react` atau CSS transitions dengan menghormati `prefers-reduced-motion`.
   - *Lokalisasi*: Format mata uang Rupiah (`formatRupiah` `id-ID`) dan tanggal lokal Indonesia (`formatDateId`).
+- **Pola Data Fetching & Navigasi** (detail dan alasannya: [laporan optimasi navigasi](../reports/OPTIMASI-NAVIGASI.md)):
+  - Halaman di `/app` dan `/pemda` adalah shell tipis; data diambil di client lewat TanStack Query. Jangan memanggil `getMe()` / `createServerTrpcClient()` di `page.tsx` area login karena itu menahan setiap navigasi di server.
+  - Data pengguna login dibaca dengan `useMe()` / `useMyOrg()` (`@/lib/me`). Guard tipe organisasi di halaman memakai `<OrgTypeGate>`; keamanan tetap di procedure tRPC.
+  - Setiap segment rute punya `loading.tsx` (`PageSkeleton`) agar perpindahan halaman langsung tampil.
+  - Setelah mutasi, gunakan `invalidateQueries` / `setQueryData` yang terarah, bukan `router.refresh()`. Perubahan profil/nama cukup invalidasi `trpc.auth.pathKey()`.
+  - Optimistic update hanya untuk aksi sederhana yang hampir pasti berhasil (toggle, arsip, tarik proposal) dengan rollback di `onError`. Transisi status kemitraan tetap pesimistis (menunggu server).
+  - Link ke halaman detail memakai `intentProps(() => prefetch.<entitas>(id))` dari `@/lib/query-cache`.
 
 ## 4. Database & Drizzle ORM
 

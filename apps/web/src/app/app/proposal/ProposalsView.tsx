@@ -20,13 +20,17 @@ import {
   type ProposalStatus,
 } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
+import { useMyOrg } from "@/lib/me";
+import { intentProps, usePrefetchDetail } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
 type Box = "inbox" | "outbox" | "all";
 
-export function ProposalsView({ orgType }: { orgType: "umkm" | "mitra" }) {
+export function ProposalsView() {
+  const orgType = useMyOrg().type;
   const trpc = useTRPC();
+  const prefetch = usePrefetchDetail();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -113,6 +117,7 @@ export function ProposalsView({ orgType }: { orgType: "umkm" | "mitra" }) {
                 <div className="flex flex-col gap-4 md:flex-row md:items-center">
                   <Link
                     href={`/app/proposal/${p.id}`}
+                    {...intentProps(() => prefetch.proposal(p.id))}
                     className="group flex min-w-0 flex-1 items-start gap-3"
                   >
                     <OrgAvatar name={counterpart?.name ?? "?"} logoUrl={counterpart?.logoUrl} />

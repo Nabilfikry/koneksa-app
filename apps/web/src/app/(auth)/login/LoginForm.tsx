@@ -25,11 +25,19 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Baca dari DOM: autofill sebelum hydration mengisi kolom tanpa memperbarui state.
+    const fields = e.currentTarget.elements;
+    const emailValue = (fields.namedItem("email") as HTMLInputElement).value.trim();
+    const passwordValue = (fields.namedItem("password") as HTMLInputElement).value;
+    if (!emailValue || !passwordValue) {
+      setError("Isi email dan password terlebih dahulu.");
+      return;
+    }
     setBusy(true);
     setError(null);
-    const res = await signIn.email({ email: email.trim(), password });
+    const res = await signIn.email({ email: emailValue, password: passwordValue });
     if (res.error) {
       setBusy(false);
       const msg =
@@ -86,7 +94,7 @@ export function LoginForm() {
             {error}
           </p>
         ) : null}
-        <Button type="submit" size="lg" loading={busy} disabled={!email || !password}>
+        <Button type="submit" size="lg" loading={busy}>
           {!busy ? <LogIn /> : null} Masuk
         </Button>
       </form>

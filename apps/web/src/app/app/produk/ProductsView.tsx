@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { Field } from "@/components/koneksa/Field";
+import { ImageInput } from "@/components/koneksa/ImageInput";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -132,16 +133,15 @@ function ProductDialog({
           </Field>
           <Field
             id="pr-img"
-            label="URL foto"
-            hint="Opsional, harus https://"
+            label="Foto produk"
+            hint="Opsional. Tempel URL https:// atau unggah file."
             error={errors.imageUrl}
           >
-            <Input
+            <ImageInput
               id="pr-img"
-              type="url"
               value={v.imageUrl}
-              onChange={(e) => setV({ ...v, imageUrl: e.target.value })}
-              placeholder="https://…"
+              onChange={(x) => setV({ ...v, imageUrl: x })}
+              invalid={!!errors.imageUrl}
             />
           </Field>
           <DialogFooter>

@@ -16,9 +16,13 @@ export interface BootstrapOptions {
 export async function createNestApp(
   options: BootstrapOptions = {}
 ): Promise<NestFastifyApplication> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
-    logger: (options.logger ?? env.NODE_ENV !== "test") ? ["error", "warn", "log"] : false,
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter({ bodyLimit: 2_500_000 }),
+    {
+      logger: (options.logger ?? env.NODE_ENV !== "test") ? ["error", "warn", "log"] : false,
+    }
+  );
 
   const allowedOrigins = Array.from(
     new Set([env.CORS_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000", ...vercelOrigins()])

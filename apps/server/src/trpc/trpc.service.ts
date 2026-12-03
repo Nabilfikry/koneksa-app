@@ -6,6 +6,8 @@ import { AuthService } from "../auth/auth.service.js";
 import { env } from "../config/env.js";
 import { HealthService } from "../modules/health/health.service.js";
 import { MailService } from "../modules/mail/mail.service.js";
+import { createMediaRouter } from "../modules/media/media.router.js";
+import { MediaService } from "../modules/media/media.service.js";
 import { MonitoringService } from "../modules/monitoring/monitoring.service.js";
 import { createMonitoringRouter } from "../modules/monitoring/monitoring.router.js";
 import { createNotificationRouter } from "../modules/notification/notification.router.js";
@@ -33,6 +35,7 @@ function buildRouter(deps: {
   proposals: ProposalService;
   partnerships: PartnershipService;
   monitoring: MonitoringService;
+  media: MediaService;
 }) {
   const orgRouters = createOrganizationRouters(deps.orgs);
   return router({
@@ -58,6 +61,7 @@ function buildRouter(deps: {
       }),
     }),
 
+    media: createMediaRouter(deps.media),
     ...orgRouters,
     proposal: createProposalRouter(deps.proposals),
     partnership: createPartnershipRouter(deps.partnerships),
@@ -94,7 +98,8 @@ export class TrpcService {
     @Inject(ProposalService) proposalService: ProposalService,
     @Inject(PartnershipService) partnershipService: PartnershipService,
     @Inject(MonitoringService) monitoringService: MonitoringService,
-    @Inject(NotificationService) notificationService: NotificationService
+    @Inject(NotificationService) notificationService: NotificationService,
+    @Inject(MediaService) mediaService: MediaService
   ) {
     this.appRouter = buildRouter({
       auth: authService,
@@ -105,6 +110,7 @@ export class TrpcService {
       proposals: proposalService,
       partnerships: partnershipService,
       monitoring: monitoringService,
+      media: mediaService,
     });
   }
 

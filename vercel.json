@@ -27,6 +27,7 @@
   "rewrites": [
     { "source": "/trpc/(.*)", "destination": { "service": "api" } },
     { "source": "/api/auth/(.*)", "destination": { "service": "api" } },
+    { "source": "/api/uploads/(.*)", "destination": { "service": "api" } },
     { "source": "/api/health", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ]

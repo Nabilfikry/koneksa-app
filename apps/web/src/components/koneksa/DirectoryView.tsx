@@ -15,9 +15,12 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 export async function DirectoryView({
   searchParams,
   basePath,
+  detailBasePath = "/umkm",
 }: {
   searchParams: DirectorySearchParams;
   basePath: string;
+  /** Awalan tautan profil UMKM; area Pemda memakai profil di dalam shell-nya. */
+  detailBasePath?: string;
 }) {
   const q = one(searchParams.q)?.slice(0, 100);
   const category = one(searchParams.category);
@@ -62,7 +65,7 @@ export async function DirectoryView({
       {result.items.length ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {result.items.map((u) => (
-            <UmkmCard key={u.id} umkm={u} href={`/umkm/${u.slug}`} />
+            <UmkmCard key={u.id} umkm={u} href={`${detailBasePath}/${u.slug}`} />
           ))}
         </div>
       ) : (

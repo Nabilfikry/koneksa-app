@@ -128,7 +128,7 @@ const NAV: Record<ShellVariant, NavGroup[]> = {
         { href: "/pemda", label: "Dashboard", icon: ChartPie, mobile: true, exact: true },
         { href: "/pemda/pelaku-usaha", label: "Pelaku Usaha", icon: Users, mobile: true },
         { href: "/pemda/kemitraan", label: "Daftar Kemitraan", icon: ListChecks, mobile: true },
-        { href: "/umkm", label: "Direktori UMKM", icon: Store, mobile: true },
+        { href: "/pemda/direktori", label: "Direktori UMKM", icon: Store, mobile: true },
       ],
     },
     { title: "Akun", items: [{ href: "/pemda/akun", label: "Pengaturan Akun", icon: UserCog }] },

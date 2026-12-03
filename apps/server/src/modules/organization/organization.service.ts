@@ -643,6 +643,20 @@ export class OrganizationService {
           .where(and(inArray(products.orgId, ids), isNull(products.archivedAt)))
           .groupBy(products.orgId)
       : [];
+    // Foto sampul kartu: gambar produk aktif pertama milik UMKM (bila ada).
+    const productImages = ids.length
+      ? await this.db
+          .select({ orgId: products.orgId, imageUrl: products.imageUrl })
+          .from(products)
+          .where(
+            and(
+              inArray(products.orgId, ids),
+              isNull(products.archivedAt),
+              isNotNull(products.imageUrl)
+            )
+          )
+          .orderBy(asc(products.name))
+      : [];
     const needMap = new Map<string, CollabType[]>();
     for (const n of needs) {
       const list = needMap.get(n.orgId) ?? [];
@@ -650,6 +664,10 @@ export class OrganizationService {
       needMap.set(n.orgId, list);
     }
     const pcMap = new Map(productCounts.map((p) => [p.orgId, Number(p.n)]));
+    const coverMap = new Map<string, string>();
+    for (const p of productImages) {
+      if (p.imageUrl && !coverMap.has(p.orgId)) coverMap.set(p.orgId, p.imageUrl);
+    }
 
     return {
       total: Number(total),
@@ -659,6 +677,7 @@ export class OrganizationService {
         ...r,
         openNeedTypes: needMap.get(r.id) ?? [],
         productCount: pcMap.get(r.id) ?? 0,
+        coverUrl: coverMap.get(r.id) ?? null,
       })),
     };
   }

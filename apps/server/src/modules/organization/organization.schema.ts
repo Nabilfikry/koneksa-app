@@ -17,13 +17,20 @@ const optionalText = (max: number) =>
     .nullable()
     .transform((v) => (v ? v : null));
 
+/** Gambar dari URL eksternal https atau hasil unggahan sendiri (/api/uploads/<uuid>). */
+const UPLOAD_REF =
+  /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const imageUrl = z
   .string()
   .trim()
   .max(500)
   .optional()
   .nullable()
-  .refine((v) => !v || /^https:\/\//.test(v), "URL gambar harus diawali https://")
+  .refine(
+    (v) => !v || /^https:\/\//.test(v) || UPLOAD_REF.test(v),
+    "URL gambar harus diawali https:// atau berasal dari unggahan"
+  )
   .transform((v) => (v ? v : null));
 
 export const orgProfileInput = z.object({

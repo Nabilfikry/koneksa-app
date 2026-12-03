@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
+import { ImageInput } from "@/components/koneksa/ImageInput";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import {
@@ -278,14 +279,18 @@ export function OrgProfileForm({
           onChange={set("contactPhone")}
         />
       </Field>
-      <Field id="org-logo" label="URL logo" hint="Opsional, harus https://" error={errors.logoUrl}>
-        <Input
+      <Field
+        id="org-logo"
+        label="Logo / foto usaha"
+        hint="Opsional. Tempel URL https:// atau unggah file."
+        error={errors.logoUrl}
+      >
+        <ImageInput
           id="org-logo"
-          type="url"
-          inputMode="url"
           value={v.logoUrl}
-          onChange={set("logoUrl")}
-          placeholder="https://…"
+          onChange={(x) => setV((p) => ({ ...p, logoUrl: x }))}
+          maxSide={800}
+          invalid={!!errors.logoUrl}
         />
       </Field>
       <Field

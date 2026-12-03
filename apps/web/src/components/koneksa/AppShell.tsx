@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Bell,
   Building2,
   ChartPie,
   ChevronsLeft,
@@ -21,10 +20,12 @@ import {
   Store,
   Target,
   UserCog,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/koneksa/Logo";
+import { NotificationBell } from "@/components/koneksa/NotificationBell";
 import { ThemeToggle } from "@/components/koneksa/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -125,6 +126,7 @@ const NAV: Record<ShellVariant, NavGroup[]> = {
       title: "Monitoring",
       items: [
         { href: "/pemda", label: "Dashboard", icon: ChartPie, mobile: true, exact: true },
+        { href: "/pemda/pelaku-usaha", label: "Pelaku Usaha", icon: Users, mobile: true },
         { href: "/pemda/kemitraan", label: "Daftar Kemitraan", icon: ListChecks, mobile: true },
         { href: "/umkm", label: "Direktori UMKM", icon: Store, mobile: true },
       ],
@@ -144,13 +146,20 @@ interface ShellUser {
   email: string;
   emailVerified: boolean;
   orgName?: string | null;
+  roleLabel?: string;
 }
 
 /** Identitas di shell dibaca dari cache `auth.me` sehingga ikut terbarui tanpa reload. */
 function useShellUser(variant: ShellVariant): ShellUser {
   const me = useMe();
   return variant === "pemda"
-    ? { name: me.name, email: me.email, emailVerified: true, orgName: me.name }
+    ? {
+        name: me.name,
+        email: me.email,
+        emailVerified: true,
+        orgName: me.name,
+        roleLabel: me.role === "admin" ? "Admin KONEKSA" : undefined,
+      }
     : { name: me.name, email: me.email, emailVerified: me.emailVerified, orgName: me.org?.name };
 }
 
@@ -264,6 +273,7 @@ function useBackgroundPrefetch(variant: ShellVariant) {
         ? [
             () => qc.prefetchQuery(trpc.monitoring.summary.queryOptions()),
             () => qc.prefetchQuery(trpc.monitoring.partnerships.queryOptions({})),
+            () => qc.prefetchQuery(trpc.monitoring.accounts.queryOptions({})),
           ]
         : [
             () => qc.prefetchQuery(trpc.partnership.list.queryOptions()),
@@ -310,7 +320,7 @@ function ProfileCard({
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{user.orgName ?? user.name}</p>
-        <p className="truncate text-xs text-ink-muted">{ROLE_LABEL[variant]}</p>
+        <p className="truncate text-xs text-ink-muted">{user.roleLabel ?? ROLE_LABEL[variant]}</p>
       </div>
       <Button
         variant="ghost"
@@ -338,7 +348,6 @@ export function AppShell({ variant, children }: { variant: ShellVariant; childre
     .flatMap((g) => g.items)
     .filter((i) => i.mobile)
     .slice(0, 4);
-  const notif = badges.proposal + badges.tasks;
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -415,21 +424,7 @@ export function AppShell({ variant, children }: { variant: ShellVariant; childre
             </Link>
             <div className="ml-auto flex items-center gap-1">
               <ThemeToggle />
-              {variant !== "pemda" ? (
-                <Button variant="ghost" size="icon" asChild className="relative">
-                  <Link
-                    href={badges.proposal > 0 ? "/app/proposal?box=inbox" : "/app"}
-                    aria-label={`Notifikasi: ${notif} tugas menunggu`}
-                  >
-                    <Bell className="size-5" />
-                    {notif > 0 ? (
-                      <span className="absolute top-1.5 right-1.5 flex size-4.5 items-center justify-center rounded-full bg-error text-[10px] font-bold text-white ring-2 ring-canvas">
-                        {notif > 9 ? "9+" : notif}
-                      </span>
-                    ) : null}
-                  </Link>
-                </Button>
-              ) : null}
+              <NotificationBell />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button

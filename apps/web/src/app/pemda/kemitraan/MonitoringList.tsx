@@ -49,6 +49,7 @@ export function MonitoringList() {
       to: to || undefined,
     }),
     placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
   });
 
   const set = (k: string, v: string | null) => {

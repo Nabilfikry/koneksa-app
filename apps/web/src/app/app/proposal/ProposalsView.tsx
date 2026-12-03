@@ -3,7 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, FileText, Inbox, Search, Send } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Clock,
+  FileText,
+  Inbox,
+  MapPin,
+  Search,
+  Send,
+  Target,
+} from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
 import { PageHeader } from "@/components/koneksa/PageHeader";
@@ -21,7 +33,7 @@ import {
 } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
 import { useMyOrg } from "@/lib/me";
-import { intentProps, usePrefetchDetail } from "@/lib/query-cache";
+import { intentProps, usePrefetchDetail, type ProposalSummary } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 
@@ -100,60 +112,18 @@ export function ProposalsView() {
       </div>
 
       {list.isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-64 rounded-xl" />
           ))}
         </div>
       ) : list.data?.length ? (
-        <ul className="flex flex-col gap-3">
-          {list.data.map((p) => {
-            const counterpart = p.direction === "inbox" ? p.sender : p.receiver;
-            return (
-              <li
-                key={p.id}
-                className="rounded-xl bg-card p-4 shadow-card transition hover:shadow-raised sm:p-5 dark:border dark:border-hairline"
-              >
-                <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                  <Link
-                    href={`/app/proposal/${p.id}`}
-                    {...intentProps(() => prefetch.proposal(p.id))}
-                    className="group flex min-w-0 flex-1 items-start gap-3"
-                  >
-                    <OrgAvatar name={counterpart?.name ?? "?"} logoUrl={counterpart?.logoUrl} />
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
-                        {p.direction === "inbox" ? (
-                          <ArrowDownLeft className="size-3.5 text-success" aria-hidden="true" />
-                        ) : (
-                          <ArrowUpRight className="size-3.5 text-primary" aria-hidden="true" />
-                        )}
-                        {p.direction === "inbox" ? "Dari" : "Ke"} {counterpart?.name}
-                      </p>
-                      <p className="mt-0.5 truncate font-semibold text-ink group-hover:text-primary">
-                        {p.title}
-                      </p>
-                      <p className="mt-0.5 text-sm text-ink-muted">
-                        {COLLAB_TYPE_LABEL[p.type]}
-                        {p.needTitle ? ` · ${p.needTitle}` : ""} · {timeAgo(p.createdAt)}
-                      </p>
-                    </div>
-                  </Link>
-                  <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                    <StatusBadge tone={PROPOSAL_TONE[p.status]}>
-                      {proposalLabel(p.status)}
-                    </StatusBadge>
-                    <ProposalActions
-                      id={p.id}
-                      direction={p.direction}
-                      status={p.status}
-                      counterpartName={counterpart?.name ?? "pihak lain"}
-                    />
-                  </div>
-                </div>
-              </li>
-            );
-          })}
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {list.data.map((p) => (
+            <li key={p.id} className="min-w-0">
+              <ProposalCard p={p} {...intentProps(() => prefetch.proposal(p.id))} />
+            </li>
+          ))}
         </ul>
       ) : (
         <EmptyState
@@ -180,5 +150,109 @@ export function ProposalsView() {
         />
       )}
     </>
+  );
+}
+
+/**
+ * Kartu proposal: siapa pihak lawannya, arah & status, jenis kolaborasi, kebutuhan terkait,
+ * dan cuplikan pesan — cukup untuk memutuskan tanpa membuka detail.
+ */
+function ProposalCard({
+  p,
+  ...linkProps
+}: { p: ProposalSummary } & ReturnType<typeof intentProps>) {
+  const counterpart = p.direction === "inbox" ? p.sender : p.receiver;
+  const inbox = p.direction === "inbox";
+  const needsReply = inbox && p.status === "pending";
+  return (
+    <article
+      className={cn(
+        "group relative flex h-full flex-col rounded-xl bg-card p-5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:shadow-raised dark:border dark:border-hairline",
+        needsReply && "ring-2 ring-warning/50"
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+            inbox ? "bg-lightsuccess text-success-emphasis" : "bg-lightprimary text-primary"
+          )}
+        >
+          {inbox ? (
+            <ArrowDownLeft className="size-3.5" aria-hidden="true" />
+          ) : (
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          )}
+          {inbox ? "Masuk" : "Terkirim"}
+        </span>
+        <StatusBadge tone={PROPOSAL_TONE[p.status]}>{proposalLabel(p.status)}</StatusBadge>
+      </div>
+
+      <div className="mt-4 flex items-center gap-3">
+        <OrgAvatar name={counterpart?.name ?? "?"} logoUrl={counterpart?.logoUrl} />
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold tracking-wide text-ink-subtle uppercase">
+            {inbox ? "Dari" : "Kepada"} {counterpart?.type === "umkm" ? "UMKM" : "Mitra"}
+          </p>
+          <p className="flex items-center gap-1 font-semibold text-ink">
+            <span className="truncate">{counterpart?.name ?? "Organisasi"}</span>
+            {counterpart?.verifiedAt ? (
+              <BadgeCheck
+                className="size-4 shrink-0 text-primary"
+                aria-label="Terverifikasi administratif"
+              />
+            ) : null}
+          </p>
+          <p className="flex items-center gap-1 truncate text-xs text-ink-muted">
+            <MapPin className="size-3 shrink-0" aria-hidden="true" />
+            {counterpart?.city}
+            {counterpart?.category ? ` · ${counterpart.category}` : ""}
+          </p>
+        </div>
+      </div>
+
+      <h3 className="mt-4 line-clamp-2 leading-snug font-semibold text-ink">
+        <Link
+          href={`/app/proposal/${p.id}`}
+          {...linkProps}
+          className="transition group-hover:text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+        >
+          {p.title}
+        </Link>
+      </h3>
+      <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink-muted">{p.message}</p>
+
+      <div className="mt-4 mb-5 flex flex-wrap gap-1.5">
+        <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink">
+          {COLLAB_TYPE_LABEL[p.type]}
+        </span>
+        {p.needTitle ? (
+          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+            <Target className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{p.needTitle}</span>
+          </span>
+        ) : null}
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-hairline pt-4">
+        <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
+          <Clock className="size-3.5" aria-hidden="true" /> {timeAgo(p.createdAt)}
+        </span>
+        <div className="relative z-10 flex flex-wrap items-center justify-end gap-2">
+          {p.status === "pending" ? (
+            <ProposalActions
+              id={p.id}
+              direction={p.direction}
+              status={p.status}
+              counterpartName={counterpart?.name ?? "pihak lain"}
+            />
+          ) : (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+              Lihat detail <ArrowRight className="size-3.5" aria-hidden="true" />
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }

@@ -11,6 +11,8 @@ import {
   Handshake,
   Store,
   Trophy,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import { DonutChart, HBarChart, Legend, TrendChart, type Slice } from "@/components/koneksa/charts";
 import { EmptyState } from "@/components/koneksa/EmptyState";
@@ -22,6 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  ACCOUNT_STAGES,
+  ACCOUNT_STAGE_LABEL,
+  ACCOUNT_STAGE_TONE,
   COLLAB_TYPE_LABEL,
   PARTNERSHIP_CHART_COLOR,
   PARTNERSHIP_STATUSES,
@@ -31,13 +36,14 @@ import {
   partnershipLabel,
   proposalLabel,
 } from "@/lib/domain";
-import { formatRupiahCompact, monthLabel } from "@/lib/format";
+import { formatRupiahCompact, monthLabel, timeAgo } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
 
 /** FR-19: ringkasan agregat. Isi proposal tidak pernah ditampilkan, hanya hitungan. */
 export function PemdaDashboard() {
   const trpc = useTRPC();
-  const q = useQuery(trpc.monitoring.summary.queryOptions());
+  // Disegarkan berkala: akun baru & aktivitas UMKM/Mitra langsung terlihat di sini.
+  const q = useQuery({ ...trpc.monitoring.summary.queryOptions(), refetchInterval: 20_000 });
   const d = q.data;
 
   const count = (s: string) => d?.partnerships.byStatus.find((x) => x.status === s)?.count ?? 0;
@@ -49,6 +55,13 @@ export function PemdaDashboard() {
   }));
   const ongoing = count("ongoing") + count("completion_requested");
   const proposalTotal = d?.proposals.reduce((a, r) => a + r.count, 0) ?? 0;
+  const stageCount = (role: "umkm" | "mitra", stage: string) =>
+    d?.accounts.byStage.find((r) => r.role === role && r.stage === stage)?.count ?? 0;
+  const accountsTotal = d?.accounts.byStage.reduce((a, r) => a + r.count, 0) ?? 0;
+  const funnelMax = Math.max(
+    1,
+    ...ACCOUNT_STAGES.map((s) => stageCount("umkm", s) + stageCount("mitra", s))
+  );
 
   // Lengkapi 6 bulan terakhir agar grafik tren tidak bolong.
   const months = Array.from({ length: 6 }).map((_, i) => {
@@ -84,6 +97,7 @@ export function PemdaDashboard() {
           label="UMKM terdaftar"
           value={d ? d.orgs.umkmTotal : "–"}
           hint={d ? `${d.orgs.umkmPublished} terpublikasi` : undefined}
+          href="/pemda/pelaku-usaha?role=umkm"
         />
         <StatCard
           tone="info"
@@ -96,6 +110,7 @@ export function PemdaDashboard() {
           icon={Building2}
           label="Mitra Industri"
           value={d ? d.orgs.mitraTotal : "–"}
+          href="/pemda/pelaku-usaha?role=mitra"
         />
         <StatCard tone="warning" icon={FileText} label="Proposal" value={d ? proposalTotal : "–"} />
         <StatCard
@@ -112,6 +127,121 @@ export function PemdaDashboard() {
           value={d ? d.partnerships.stalledCount : "–"}
           href="/pemda/kemitraan?stalled=1"
         />
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[3fr_2fr]">
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="size-5 text-primary" aria-hidden="true" /> Pendaftaran pelaku
+                usaha
+              </CardTitle>
+              <CardDescription>
+                {d
+                  ? `${accountsTotal} akun · ${d.accounts.newLast7Days} baru dalam 7 hari`
+                  : "Akun UMKM & Mitra dari registrasi hingga terverifikasi"}
+              </CardDescription>
+            </div>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/pemda/pelaku-usaha">
+                Lihat semua <ArrowRight />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {q.isLoading ? (
+              <Skeleton className="h-44 rounded-xl" />
+            ) : (
+              ACCOUNT_STAGES.map((s) => {
+                const u = stageCount("umkm", s);
+                const m = stageCount("mitra", s);
+                return (
+                  <Link
+                    key={s}
+                    href={`/pemda/pelaku-usaha?stage=${s}`}
+                    className="group flex items-center gap-3 rounded-lg focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none"
+                  >
+                    <StatusBadge
+                      tone={ACCOUNT_STAGE_TONE[s]}
+                      className="w-32 justify-start transition group-hover:ring-2 group-hover:ring-primary/20"
+                    >
+                      {ACCOUNT_STAGE_LABEL[s]}
+                    </StatusBadge>
+                    <div className="flex h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full bg-primary transition-all"
+                        style={{ width: `${(u / funnelMax) * 100}%` }}
+                        title={`UMKM: ${u}`}
+                      />
+                      <div
+                        className="h-full bg-secondary transition-all"
+                        style={{ width: `${(m / funnelMax) * 100}%` }}
+                        title={`Mitra: ${m}`}
+                      />
+                    </div>
+                    <span className="w-28 text-right text-xs text-ink-muted tabular-nums">
+                      {u} UMKM · {m} Mitra
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+            <div className="flex gap-4 text-xs text-ink-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-primary" /> UMKM
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full bg-secondary" /> Mitra Industri
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <UserPlus className="size-5 text-primary" aria-hidden="true" /> Pendaftar terbaru
+              </CardTitle>
+              <CardDescription>Langsung tercatat saat registrasi</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {q.isLoading ? (
+              <Skeleton className="h-44 rounded-xl" />
+            ) : d?.accounts.latest.length ? (
+              <ul className="flex flex-col divide-y divide-hairline">
+                {d.accounts.latest.map((a) => (
+                  <li key={a.userId}>
+                    <Link
+                      href={`/pemda/pelaku-usaha/${a.userId}`}
+                      className="flex items-center gap-3 rounded-md py-2.5 transition hover:text-primary focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">
+                          {a.orgName ?? a.name}
+                        </span>
+                        <span className="text-xs text-ink-subtle">
+                          {a.role === "umkm" ? "UMKM" : "Mitra Industri"} ·{" "}
+                          {timeAgo(a.registeredAt)}
+                        </span>
+                      </span>
+                      <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>
+                        {ACCOUNT_STAGE_LABEL[a.stage]}
+                      </StatusBadge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={UserPlus}
+                title="Belum ada pendaftar"
+                description="Akun UMKM dan Mitra baru akan muncul di sini begitu mendaftar."
+              />
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">

@@ -9,6 +9,7 @@ import { useTRPC } from "@/lib/trpc/client";
 type Outputs = inferRouterOutputs<AppRouter>;
 export type PartnershipSummary = Outputs["partnership"]["list"][number];
 export type ProposalSummary = Outputs["proposal"]["list"][number];
+export type ProposalDetailData = Outputs["proposal"]["get"];
 
 /**
  * Mencari satu entitas (berdasarkan `id`) di semua cache yang sudah dimuat, misalnya di

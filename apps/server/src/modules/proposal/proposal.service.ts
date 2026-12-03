@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { DbService, isUniqueViolation, type DbTx } from "../../db/db.service.js";
 import { proposals } from "../../db/schema/index.js";
@@ -12,6 +12,7 @@ import {
 } from "../../shared/domain.js";
 import type { OrgRow } from "../../trpc/trpc.js";
 import { AuditService, type AuditActor } from "../audit/audit.service.js";
+import { NotificationService } from "../notification/notification.service.js";
 import { OrganizationService } from "../organization/organization.service.js";
 import { assertProposalTransition } from "../partnership/partnership.state.js";
 import { PartnershipService } from "../partnership/partnership.service.js";
@@ -46,8 +47,13 @@ export class ProposalService {
     @Inject(DbService) private readonly dbService: DbService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(OrganizationService) private readonly orgs: OrganizationService,
-    @Inject(PartnershipService) private readonly partnerships: PartnershipService
+    @Inject(PartnershipService) private readonly partnerships: PartnershipService,
+    @Inject(NotificationService) private readonly notifications: NotificationService
   ) {}
+
+  private async ownerOf(orgId: string) {
+    return (await this.orgs.ownerIds([orgId])).get(orgId) ?? null;
+  }
 
   private get db() {
     return this.dbService.db;
@@ -82,6 +88,7 @@ export class ProposalService {
         });
       }
     }
+    const receiverOwner = await this.ownerOf(receiver.id);
     try {
       return await this.db.transaction(async (tx) => {
         const [row] = await tx
@@ -103,6 +110,14 @@ export class ProposalService {
           entityId: row!.id,
           meta: { receiverOrgId: receiver.id, type: input.type },
         });
+        if (receiverOwner) {
+          await this.notifications.toUsers(tx, [receiverOwner], {
+            kind: "proposal_received",
+            title: `Proposal baru dari ${sender.name}`,
+            body: input.title,
+            link: `/app/proposal/${row!.id}`,
+          });
+        }
         return row!;
       });
     } catch (err) {
@@ -172,6 +187,23 @@ export class ProposalService {
         });
         partnershipId = created.id;
       }
+      const senderOwner = await this.ownerOf(p.senderOrgId);
+      if (senderOwner) {
+        await this.notifications.toUsers(tx, [senderOwner], {
+          kind: decision === "accepted" ? "proposal_accepted" : "proposal_rejected",
+          title:
+            decision === "accepted"
+              ? `${org.name} menerima proposal Anda`
+              : `${org.name} menolak proposal Anda`,
+          body:
+            decision === "accepted"
+              ? `"${p.title}" — kemitraan dibuat. Susun kesepakatan bersama.`
+              : note
+                ? `Catatan: ${note}`
+                : `"${p.title}"`,
+          link: partnershipId ? `/app/kemitraan/${partnershipId}` : `/app/proposal/${p.id}`,
+        });
+      }
       return { id: p.id, status: decision, partnershipId };
     });
   }
@@ -197,6 +229,16 @@ export class ProposalService {
         entityId: p.id,
         meta: { from: p.status, to: "withdrawn" },
       });
+      const receiverOwner = await this.ownerOf(p.receiverOrgId);
+      const senderName = (await this.orgs.summaries([orgId])).get(orgId)?.name ?? "Pengirim";
+      if (receiverOwner) {
+        await this.notifications.toUsers(tx, [receiverOwner], {
+          kind: "proposal_withdrawn",
+          title: `${senderName} menarik proposalnya`,
+          body: `"${p.title}"`,
+          link: `/app/proposal/${p.id}`,
+        });
+      }
       return { id: p.id };
     });
   }
@@ -238,11 +280,23 @@ export class ProposalService {
     if (!row || (row.senderOrgId !== orgId && row.receiverOrgId !== orgId)) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Proposal tidak ditemukan" });
     }
-    const [[decorated], partnership] = await Promise.all([
+    const counterpartId = row.senderOrgId === orgId ? row.receiverOrgId : row.senderOrgId;
+    const [[decorated], partnership, profile, track] = await Promise.all([
       this.decorate(orgId, [row]),
       row.status === "accepted" ? this.partnerships.findIdByProposal(row.id) : null,
+      this.orgs.counterpartProfile(counterpartId),
+      this.partnerships.countsByOrgs([counterpartId]),
     ]);
-    return { ...decorated!, partnershipId: partnership };
+    return {
+      ...decorated!,
+      partnershipId: partnership,
+      counterpart: profile
+        ? {
+            ...profile,
+            partnerships: track.get(counterpartId) ?? { total: 0, active: 0, completed: 0 },
+          }
+        : null,
+    };
   }
 
   async pendingInboxCount(orgId: string) {
@@ -251,6 +305,22 @@ export class ProposalService {
       .from(proposals)
       .where(and(eq(proposals.receiverOrgId, orgId), eq(proposals.status, "pending")));
     return Number(r?.n ?? 0);
+  }
+
+  /** Hitungan proposal satu organisasi untuk Pemda; isi proposal tidak pernah dikirim. */
+  async countsForOrg(orgId: string) {
+    const rows = await this.db
+      .select({
+        direction: sql<
+          "sent" | "received"
+        >`case when ${proposals.senderOrgId} = ${orgId} then 'sent' else 'received' end`,
+        status: proposals.status,
+        n: count(),
+      })
+      .from(proposals)
+      .where(or(eq(proposals.senderOrgId, orgId), eq(proposals.receiverOrgId, orgId)))
+      .groupBy(sql`1`, proposals.status);
+    return rows.map((r) => ({ direction: r.direction, status: r.status, count: Number(r.n) }));
   }
 
   async monitoringCounts() {

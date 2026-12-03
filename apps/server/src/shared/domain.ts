@@ -79,3 +79,46 @@ export const PARTNERSHIP_STATUS_LABEL: Record<PartnershipStatus, string> = {
 
 /** Kemitraan `ongoing` tanpa aktivitas lebih lama dari ini dianggap macet (indikator Pemda). */
 export const STALLED_DAYS = 14;
+
+/** Jenis notifikasi dalam aplikasi; menghubungkan aktivitas antar role (UMKM, Mitra, Pemda). */
+export const NOTIFICATION_KINDS = [
+  // Untuk Pemda/Admin
+  "account_registered",
+  "org_onboarded",
+  "org_published",
+  "partnership_created",
+  "partnership_started",
+  "partnership_completed",
+  "partnership_cancelled",
+  // Untuk UMKM/Mitra
+  "proposal_received",
+  "proposal_accepted",
+  "proposal_rejected",
+  "proposal_withdrawn",
+  "agreement_proposed",
+  "agreement_approved",
+  "progress_added",
+  "completion_requested",
+  "completion_approved",
+  "completion_rejected",
+  "org_verified",
+  "org_unverified",
+  "pemda_reminder",
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * Tahap pelaku usaha di monitoring Pemda: akun terdaftar -> profil organisasi dibuat ->
+ * profil terpublikasi -> terverifikasi administratif.
+ */
+export const ACCOUNT_STAGES = ["registered", "onboarded", "published", "verified"] as const;
+export type AccountStage = (typeof ACCOUNT_STAGES)[number];
+export const ACCOUNT_STAGE_LABEL: Record<AccountStage, string> = {
+  registered: "Baru mendaftar",
+  onboarded: "Profil draf",
+  published: "Terpublikasi",
+  verified: "Terverifikasi",
+};
+
+/** Jeda minimal antar pengingat Pemda untuk kemitraan yang sama. */
+export const REMINDER_COOLDOWN_HOURS = 24;

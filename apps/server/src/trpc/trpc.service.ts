@@ -8,6 +8,8 @@ import { HealthService } from "../modules/health/health.service.js";
 import { MailService } from "../modules/mail/mail.service.js";
 import { MonitoringService } from "../modules/monitoring/monitoring.service.js";
 import { createMonitoringRouter } from "../modules/monitoring/monitoring.router.js";
+import { createNotificationRouter } from "../modules/notification/notification.router.js";
+import { NotificationService } from "../modules/notification/notification.service.js";
 import { createOrganizationRouters } from "../modules/organization/organization.router.js";
 import { OrganizationService } from "../modules/organization/organization.service.js";
 import { createPartnershipRouter } from "../modules/partnership/partnership.router.js";
@@ -23,6 +25,8 @@ import {
 } from "./trpc.js";
 
 function buildRouter(deps: {
+  auth: AuthService;
+  notifications: NotificationService;
   health: HealthService;
   mail: MailService;
   orgs: OrganizationService;
@@ -57,7 +61,13 @@ function buildRouter(deps: {
     ...orgRouters,
     proposal: createProposalRouter(deps.proposals),
     partnership: createPartnershipRouter(deps.partnerships),
-    monitoring: createMonitoringRouter(deps.monitoring, deps.partnerships),
+    monitoring: createMonitoringRouter({
+      monitoring: deps.monitoring,
+      partnerships: deps.partnerships,
+      orgs: deps.orgs,
+      auth: deps.auth,
+    }),
+    notification: createNotificationRouter(deps.notifications),
 
     /** Outbox email mode dev (MAIL_TRANSPORT=log). Diblokir di produksi. */
     dev: router({
@@ -83,9 +93,12 @@ export class TrpcService {
     @Inject(OrganizationService) private readonly orgService: OrganizationService,
     @Inject(ProposalService) proposalService: ProposalService,
     @Inject(PartnershipService) partnershipService: PartnershipService,
-    @Inject(MonitoringService) monitoringService: MonitoringService
+    @Inject(MonitoringService) monitoringService: MonitoringService,
+    @Inject(NotificationService) notificationService: NotificationService
   ) {
     this.appRouter = buildRouter({
+      auth: authService,
+      notifications: notificationService,
       health: healthService,
       mail: mailService,
       orgs: orgService,

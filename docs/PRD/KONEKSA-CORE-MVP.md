@@ -46,6 +46,9 @@ Legenda: **✔** selesai · **◐** sebagian (lihat catatan) · **—** ditunda 
 | FR-19.1 / 19.2 | Dashboard Pemda | ✔ | UMKM per kategori & verifikasi, proposal per status, kemitraan per status/jenis, tren 6 bulan, **kemitraan macet > 14 hari**. Tanpa isi proposal. |
 | FR-29.1 / 29.2 | Daftar & detail monitoring | ✔ | Filter pihak, jenis, status, periode, macet. Detail read-only di area `/pemda` terpisah. |
 | FR-32.1 | Audit trail otomatis | ◐ | `audit_logs` append-only ditulis untuk perubahan profil, proposal, dan seluruh status kemitraan. UI penelusuran (FR-32.2) ditunda. |
+| F21 | Verifikasi administratif (versi ringan) | ◐ | Pemda/Admin memverifikasi atau mencabut verifikasi profil terpublikasi di `/pemda/pelaku-usaha/[id]` (`monitoring.setVerified`); tercatat di audit dan diberitahukan ke pemilik. Alur pengajuan oleh UMKM belum ada. |
+| — | Integrasi lintas role | ✔ | Tabel `notifications` (modul `notification`): setiap peristiwa domain memberi tahu pihak terkait dalam transaksi yang sama. Akun baru, onboarding, publikasi, dan tonggak kemitraan memberi tahu Pemda/Admin; proposal, kesepakatan, progres, penyelesaian, verifikasi, dan pengingat memberi tahu UMKM/Mitra. Lonceng di semua area. |
+| FR-29 (perluasan) | Monitoring pelaku usaha | ✔ | `/pemda/pelaku-usaha`: semua akun UMKM/Mitra sejak registrasi (tahap: baru mendaftar → profil draf → terpublikasi → terverifikasi), corong pendaftaran & pendaftar terbaru di dashboard. Pengingat Pemda ke kedua pihak kemitraan (maks. 1/24 jam, tidak mengubah status). Admin dapat menonaktifkan/mengaktifkan akun UMKM/Mitra. |
 
 ### Ditunda (sesuai tabel prioritas Core)
 
@@ -53,7 +56,7 @@ Legenda: **✔** selesai · **◐** sebagian (lihat catatan) · **—** ditunda 
 |---|---|
 | F06–F09 (stok, kasir, dashboard omzet, laporan/CSV) | Paling mahal dibangun benar (transaksi atomik) dan tidak menguatkan pembeda. |
 | F13–F15, F26–F27 (program, pendaftaran, kuota, VIP) | "Kalau sempat"; ERD kuota atomik sudah tersedia di ERD kanonis. |
-| F21 (verifikasi administratif) | Kolom `organizations.verified_at` sudah ada dan tampil sebagai badge; alur pengajuan/keputusan belum. |
+| F21 (pengajuan verifikasi oleh UMKM) | Keputusan verifikasi oleh Pemda sudah ada; formulir pengajuan & dokumen pendukung belum. |
 | F22 (indikator performa publik) | Butuh data penjualan (F07) terlebih dulu. |
 | F18, F28 (solusi digital, mediasi) | Fitur turunan. |
 | F03, F20, F31, FR-32.2 (manajemen user, CSV Pemda, superadmin, UI audit) | Untuk demo cukup akun contoh per role (seed). |
@@ -89,4 +92,5 @@ Perpindahan yang tidak tergambar ditolak (`CONFLICT`). Diuji di
 | `/app/cari` | Mitra | Cari UMKM berdasarkan kebutuhan |
 | `/app/proposal`, `/app/proposal/[id]` | UMKM, Mitra | Kotak masuk/keluar & detail |
 | `/app/kemitraan`, `/app/kemitraan/[id]` | UMKM, Mitra | Tab Kesepakatan, Progres, Hasil, Riwayat |
-| `/pemda`, `/pemda/kemitraan`, `/pemda/kemitraan/[id]`, `/pemda/akun` | Pemda, Admin | Monitoring read-only |
+| `/pemda`, `/pemda/kemitraan`, `/pemda/kemitraan/[id]`, `/pemda/akun` | Pemda, Admin | Monitoring; kemitraan read-only + kirim pengingat |
+| `/pemda/pelaku-usaha`, `/pemda/pelaku-usaha/[id]` | Pemda, Admin | Semua akun UMKM/Mitra sejak registrasi, verifikasi; Admin: nonaktifkan akun |

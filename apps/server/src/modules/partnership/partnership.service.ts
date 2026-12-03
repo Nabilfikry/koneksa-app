@@ -23,8 +23,17 @@ import {
   partnerships,
   progressUpdates,
 } from "../../db/schema/index.js";
-import { STALLED_DAYS, type CollabType, type PartnershipStatus } from "../../shared/domain.js";
+import {
+  REMINDER_COOLDOWN_HOURS,
+  STALLED_DAYS,
+  type CollabType,
+  type PartnershipStatus,
+} from "../../shared/domain.js";
 import { AuditService, type AuditActor } from "../audit/audit.service.js";
+import {
+  NotificationService,
+  type NotificationInput,
+} from "../notification/notification.service.js";
 import { OrganizationService } from "../organization/organization.service.js";
 import type {
   AgreementInput,
@@ -55,11 +64,47 @@ export class PartnershipService {
   constructor(
     @Inject(DbService) private readonly dbService: DbService,
     @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(OrganizationService) private readonly orgs: OrganizationService
+    @Inject(OrganizationService) private readonly orgs: OrganizationService,
+    @Inject(NotificationService) private readonly notifications: NotificationService
   ) {}
 
   private get db() {
     return this.dbService.db;
+  }
+
+  /**
+   * Memberi tahu pihak kemitraan. `to: "other"` = pihak selain aktor; `"both"` = keduanya.
+   * `build` menerima nama organisasi aktor agar judul notifikasi jelas.
+   */
+  private async notifyParties(
+    tx: DbTx,
+    p: Pick<PartnershipRow, "id" | "umkmOrgId" | "mitraOrgId">,
+    actorOrgId: string | null,
+    to: "other" | "both",
+    build: (actorName: string) => NotificationInput
+  ) {
+    const [owners, names] = await Promise.all([
+      this.orgs.ownerIds([p.umkmOrgId, p.mitraOrgId]),
+      this.orgs.summaries([p.umkmOrgId, p.mitraOrgId]),
+    ]);
+    const targets =
+      to === "both"
+        ? [p.umkmOrgId, p.mitraOrgId]
+        : [actorOrgId === p.umkmOrgId ? p.mitraOrgId : p.umkmOrgId];
+    const actorName = actorOrgId ? (names.get(actorOrgId)?.name ?? "Mitra Anda") : "Pemda";
+    await this.notifications.toUsers(
+      tx,
+      targets.map((o) => owners.get(o)).filter((x): x is string => !!x),
+      { link: `/app/kemitraan/${p.id}`, ...build(actorName) }
+    );
+  }
+
+  private async notifyStaff(
+    tx: DbTx,
+    p: { id: string; title: string },
+    n: Omit<NotificationInput, "link">
+  ) {
+    await this.notifications.toStaff(tx, { ...n, link: `/pemda/kemitraan/${p.id}` });
   }
 
   /** Dipanggil modul proposal di dalam transaksi `accept` (FR-12.2 -> FR-17.1). */
@@ -85,6 +130,15 @@ export class PartnershipService {
       entityId: row!.id,
       meta: { status: "drafting", proposalId: p.proposalId },
     });
+    await this.notifyStaff(
+      tx,
+      { id: row!.id, title: p.title },
+      {
+        kind: "partnership_created",
+        title: `Kemitraan baru: ${p.title}`,
+        body: "Proposal diterima; para pihak sedang menyusun kesepakatan.",
+      }
+    );
     return row!;
   }
 
@@ -146,6 +200,14 @@ export class PartnershipService {
         entityId: p.id,
         meta: { version, from: p.status, to: "awaiting_approval" },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "agreement_proposed",
+        title:
+          version === 1
+            ? `${name} mengajukan kesepakatan`
+            : `${name} merevisi kesepakatan (versi ${version})`,
+        body: `"${p.title}" — tinjau dan setujui versi ${version}.`,
+      }));
       return { id: p.id, version };
     });
   }
@@ -205,11 +267,26 @@ export class PartnershipService {
           entityId: p.id,
           meta: { from: "awaiting_approval", to: "ongoing", version },
         });
+        await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+          kind: "partnership_started",
+          title: `${name} menyetujui kesepakatan — kemitraan berjalan`,
+          body: `"${p.title}" — catat progres secara berkala.`,
+        }));
+        await this.notifyStaff(tx, p, {
+          kind: "partnership_started",
+          title: `Kemitraan mulai berjalan: ${p.title}`,
+          body: "Kedua pihak menyetujui kesepakatan.",
+        });
       } else {
         await tx
           .update(partnerships)
           .set({ lastActivityAt: new Date() })
           .where(eq(partnerships.id, p.id));
+        await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+          kind: "agreement_approved",
+          title: `${name} menyetujui kesepakatan versi ${version}`,
+          body: `"${p.title}" — persetujuan Anda dibutuhkan agar kemitraan berjalan.`,
+        }));
       }
       return { id: p.id, status: (fully ? "ongoing" : p.status) as PartnershipStatus };
     });
@@ -248,6 +325,11 @@ export class PartnershipService {
         entityId: p.id,
         meta: { progressPct: input.progressPct },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "progress_added",
+        title: `${name} mencatat progres ${input.progressPct}%`,
+        body: input.title,
+      }));
       return row!;
     });
   }
@@ -302,6 +384,11 @@ export class PartnershipService {
         entityId: p.id,
         meta: { from: p.status, to: "completion_requested", round },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "completion_requested",
+        title: `${name} mengajukan penyelesaian kemitraan`,
+        body: `"${p.title}" — tinjau hasil lalu konfirmasi atau tolak.`,
+      }));
       return { id: p.id };
     });
   }
@@ -335,6 +422,16 @@ export class PartnershipService {
         entityId: p.id,
         meta: { from: p.status, to: "completed", round: p.completionRound },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "completion_approved",
+        title: `${name} mengonfirmasi kemitraan selesai`,
+        body: `"${p.title}" tercatat selesai.`,
+      }));
+      await this.notifyStaff(tx, p, {
+        kind: "partnership_completed",
+        title: `Kemitraan selesai: ${p.title}`,
+        body: "Hasil dikonfirmasi kedua pihak.",
+      });
       return { id: p.id };
     });
   }
@@ -360,6 +457,11 @@ export class PartnershipService {
         entityId: p.id,
         meta: { from: p.status, to: "ongoing", reason },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "completion_rejected",
+        title: `${name} menolak klaim penyelesaian`,
+        body: `Alasan: ${reason}`,
+      }));
       return { id: p.id };
     });
   }
@@ -381,6 +483,58 @@ export class PartnershipService {
         entityId: p.id,
         meta: { from: p.status, to: "cancelled", reason },
       });
+      await this.notifyParties(tx, p, actor.orgId, "other", (name) => ({
+        kind: "partnership_cancelled",
+        title: `${name} membatalkan kemitraan`,
+        body: `"${p.title}" — alasan: ${reason}`,
+      }));
+      await this.notifyStaff(tx, p, {
+        kind: "partnership_cancelled",
+        title: `Kemitraan dibatalkan: ${p.title}`,
+        body: `Alasan: ${reason}`,
+      });
+      return { id: p.id };
+    });
+  }
+
+  /**
+   * Pemda mengirim pengingat ke kedua pihak. Bukan mutasi kemitraan: status dan
+   * `last_activity_at` tidak berubah (indikator macet tetap jujur); hanya audit + notifikasi.
+   */
+  async sendReminder(actor: AuditActor, partnershipId: string, message: string) {
+    return this.db.transaction(async (tx) => {
+      const [p] = await tx
+        .select()
+        .from(partnerships)
+        .where(eq(partnerships.id, partnershipId))
+        .for("update");
+      if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Kemitraan tidak ditemukan" });
+      if (p.status === "completed" || p.status === "cancelled") {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Pengingat hanya untuk kemitraan yang belum selesai.",
+        });
+      }
+      const last = await this.audit.lastAt(tx, "partnership", p.id, "pemda.remind");
+      const cooldownMs = REMINDER_COOLDOWN_HOURS * 60 * 60 * 1000;
+      if (last && Date.now() - last.getTime() < cooldownMs) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: `Pengingat sudah dikirim dalam ${REMINDER_COOLDOWN_HOURS} jam terakhir.`,
+        });
+      }
+      await this.audit.record(tx, actor, {
+        module: MODULE,
+        action: "pemda.remind",
+        entity: "partnership",
+        entityId: p.id,
+        meta: { reason: message, status: p.status },
+      });
+      await this.notifyParties(tx, p, null, "both", () => ({
+        kind: "pemda_reminder",
+        title: `Pengingat dari Pemda: ${p.title}`,
+        body: message,
+      }));
       return { id: p.id };
     });
   }
@@ -618,6 +772,32 @@ export class PartnershipService {
       .orderBy(asc(partnerships.lastActivityAt))
       .limit(limit);
     return this.decorate(rows);
+  }
+
+  /** Jumlah kemitraan per organisasi (total & yang masih aktif) untuk daftar pelaku usaha. */
+  async countsByOrgs(orgIds: string[]) {
+    const out = new Map<string, { total: number; active: number; completed: number }>();
+    if (orgIds.length === 0) return out;
+    const rows = await this.db
+      .select({
+        umkm: partnerships.umkmOrgId,
+        mitra: partnerships.mitraOrgId,
+        status: partnerships.status,
+      })
+      .from(partnerships)
+      .where(or(inArray(partnerships.umkmOrgId, orgIds), inArray(partnerships.mitraOrgId, orgIds)));
+    const wanted = new Set(orgIds);
+    for (const r of rows) {
+      for (const id of [r.umkm, r.mitra]) {
+        if (!wanted.has(id)) continue;
+        const c = out.get(id) ?? { total: 0, active: 0, completed: 0 };
+        c.total++;
+        if (r.status === "completed") c.completed++;
+        else if (r.status !== "cancelled") c.active++;
+        out.set(id, c);
+      }
+    }
+    return out;
   }
 
   async publicCounts() {

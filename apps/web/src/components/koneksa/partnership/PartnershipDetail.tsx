@@ -13,6 +13,7 @@ import {
   FileSignature,
   History,
   LineChart,
+  Megaphone,
   PenLine,
   Plus,
   Target,
@@ -60,6 +61,7 @@ const ACTION_LABEL: Record<string, string> = {
   "completion.approve": "Mengonfirmasi penyelesaian — kemitraan selesai",
   "completion.reject": "Menolak klaim penyelesaian",
   "partnership.cancel": "Membatalkan kemitraan",
+  "pemda.remind": "Mengirim pengingat ke kedua pihak",
 };
 
 function Stepper({ status }: { status: string }) {
@@ -195,6 +197,15 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
       onError,
     })
   );
+  const remind = useMutation(
+    trpc.monitoring.remind.mutationOptions({
+      onSuccess: () => {
+        toast.success("Pengingat terkirim ke UMKM dan Mitra.");
+        invalidate();
+      },
+      onError,
+    })
+  );
   const cancel = useMutation(
     trpc.partnership.cancel.mutationOptions({
       onSuccess: () => {
@@ -249,6 +260,9 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
     orgId === p.umkmOrgId ? p.umkm?.name : orgId === p.mitraOrgId ? p.mitra?.name : "Sistem";
   const sideLabel = (orgId: string) => (orgId === p.umkmOrgId ? "UMKM" : "Mitra");
   const canAct = !me.readOnly;
+  const actorName = (e: { actorOrgId: string | null; actorRole: string | null }) =>
+    e.actorRole === "pemda" ? "Pemda" : e.actorRole === "admin" ? "Admin" : orgName(e.actorOrgId);
+  const lastReminder = [...p.timeline].reverse().find((e) => e.action === "pemda.remind");
 
   /* ---------- Panel aksi sesuai status ---------- */
   let action: React.ReactNode = null;
@@ -409,7 +423,7 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
         />
       );
     }
-  } else {
+  } else if (p.status === "completed" || p.status === "cancelled") {
     action = (
       <ActionBox
         tone="info"
@@ -417,6 +431,36 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
         title="Mode pemantauan (read-only)"
         text="Petugas Pemda dapat melihat kesepakatan, progres, dan hasil, tetapi tidak dapat mengubah kemitraan."
       />
+    );
+  } else {
+    action = (
+      <ActionBox
+        tone={p.stalled ? "error" : "info"}
+        icon={p.stalled ? AlertTriangle : Eye}
+        title={
+          p.stalled
+            ? `Kemitraan macet ${daysSince(p.lastActivityAt)} hari`
+            : "Mode pemantauan (read-only)"
+        }
+        text={
+          lastReminder
+            ? `Pengingat terakhir dikirim ${timeAgo(lastReminder.createdAt)}. Pemda tidak dapat mengubah kemitraan, tetapi dapat mengirim pengingat ke kedua pihak.`
+            : "Pemda tidak dapat mengubah kemitraan, tetapi dapat mengirim pengingat ke UMKM dan Mitra untuk menindaklanjuti."
+        }
+      >
+        <ConfirmDialog
+          title="Kirim pengingat ke kedua pihak?"
+          description={`${p.umkm?.name} dan ${p.mitra?.name} menerima notifikasi berisi pesan ini. Status kemitraan tidak berubah; maksimal satu pengingat per 24 jam.`}
+          confirmLabel="Kirim pengingat"
+          reasonLabel="Pesan untuk UMKM & Mitra"
+          onConfirm={(message) => remind.mutateAsync({ partnershipId: p.id, message })}
+          trigger={
+            <Button variant={p.stalled ? "default" : "outline"}>
+              <Megaphone /> Kirim pengingat
+            </Button>
+          }
+        />
+      </ActionBox>
     );
   }
 
@@ -641,7 +685,7 @@ export function PartnershipDetail({ id, basePath }: { id: string; basePath: "/ap
                         </span>
                         <div className="min-w-0">
                           <p className="text-sm text-ink">
-                            <span className="font-semibold">{orgName(e.actorOrgId)}</span> —{" "}
+                            <span className="font-semibold">{actorName(e)}</span> —{" "}
                             {ACTION_LABEL[e.action] ?? e.action}
                             {typeof e.meta?.version === "number"
                               ? ` (versi ${e.meta.version})`

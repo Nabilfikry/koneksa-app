@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { DbService, type DbExecutor } from "../../db/db.service.js";
 import { auditLogs } from "../../db/schema/index.js";
 
@@ -37,6 +37,23 @@ export class AuditService {
       entityId: entry.entityId,
       meta: entry.meta ?? {},
     });
+  }
+
+  /** Waktu terakhir sebuah aksi dicatat untuk entitas (dipakai pembatas frekuensi). */
+  async lastAt(tx: DbExecutor, entity: string, entityId: string, action: string) {
+    const [row] = await tx
+      .select({ createdAt: auditLogs.createdAt })
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.entity, entity),
+          eq(auditLogs.entityId, entityId),
+          eq(auditLogs.action, action)
+        )
+      )
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(1);
+    return row?.createdAt ?? null;
   }
 
   /** Riwayat kronologis untuk satu atau beberapa entitas (tab Riwayat kemitraan). */

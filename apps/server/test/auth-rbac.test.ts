@@ -257,4 +257,157 @@ describe("Integrasi alur inti KONEKSA (PostgreSQL)", { skip: !isLocalTestDb }, (
     });
     await assert.rejects(() => other.partnership.get.query({ id: pid }), isCode("NOT_FOUND"));
   });
+
+  /** Akun staf dibuat lewat registrasi lalu dinaikkan role-nya langsung di DB (seperti seed). */
+  async function staffWithCookie(email: string, role: "pemda" | "admin") {
+    const res = await signUp(email, "umkm");
+    assert.equal(res.status, 200);
+    await app
+      .get(DbService)
+      .db.update(users)
+      .set({ role, emailVerified: true })
+      .where(eq(users.email, email));
+    return client(
+      res.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ")
+    );
+  }
+
+  const kinds = async (c: ReturnType<typeof client>) =>
+    (await c.notification.list.query({ limit: 50 })).map((n) => n.kind);
+
+  it("menghubungkan UMKM, Mitra, dan Pemda end-to-end (notifikasi, monitoring, verifikasi)", async () => {
+    const pemda = await staffWithCookie("x-pemda@koneksa.test", "pemda");
+    const admin = await staffWithCookie("x-admin@koneksa.test", "admin");
+
+    // Registrasi baru langsung masuk monitoring Pemda, sebelum onboarding.
+    const umkm = await userWithCookie("x-umkm@koneksa.test", "umkm");
+    const umkmUserId = (await umkm.auth.me.query()).id;
+    assert.ok((await kinds(pemda)).includes("account_registered"));
+    const registered = await pemda.monitoring.accounts.query({ stage: "registered" });
+    assert.ok(registered.items.some((a) => a.userId === umkmUserId));
+    assert.equal((await pemda.monitoring.summary.query()).accounts.newLast7Days >= 1, true);
+
+    const umkmOrg = await umkm.organization.upsertProfile.mutate({
+      name: "Batik Integrasi",
+      category: "Fesyen",
+      city: "Kota Bandung",
+      description: "Batik tulis untuk pengujian integrasi lintas role.",
+      supportTypes: [],
+    });
+    await umkm.product.create.mutate({
+      name: "Kain batik",
+      priceIdr: 250000,
+      unit: "lembar",
+      description: "",
+    });
+    await umkm.organization.setPublished.mutate({ published: true });
+    const pemdaKinds = await kinds(pemda);
+    assert.ok(pemdaKinds.includes("org_onboarded"));
+    assert.ok(pemdaKinds.includes("org_published"));
+    const published = await pemda.monitoring.accounts.query({ stage: "published" });
+    assert.ok(published.items.some((a) => a.userId === umkmUserId));
+
+    // Verifikasi oleh Pemda -> notifikasi ke UMKM & badge di direktori.
+    await assert.rejects(
+      () => umkm.monitoring.setVerified.mutate({ orgId: umkmOrg.id, verified: true }),
+      isCode("FORBIDDEN")
+    );
+    await pemda.monitoring.setVerified.mutate({ orgId: umkmOrg.id, verified: true });
+    assert.ok((await kinds(umkm)).includes("org_verified"));
+    const dir = await client("").directory.search.query({ verifiedOnly: true });
+    assert.ok(dir.items.some((o) => o.id === umkmOrg.id));
+
+    // Proposal Mitra -> UMKM menerima notifikasi; accept -> Mitra & Pemda diberi tahu.
+    const mitra = await userWithCookie("x-mitra@koneksa.test", "mitra");
+    await mitra.organization.upsertProfile.mutate({
+      name: "Ritel Integrasi",
+      category: "Lainnya",
+      city: "Kota Bandung",
+      description: "Jaringan ritel untuk pengujian integrasi lintas role.",
+      partnerKind: "ritel",
+      supportTypes: ["reseller"],
+    });
+    await mitra.organization.setPublished.mutate({ published: true });
+    const proposal = await mitra.proposal.send.mutate({
+      receiverOrgId: umkmOrg.id,
+      type: "reseller",
+      title: "Reseller batik di 10 toko",
+      message: "Kami ingin menjual batik Anda di 10 toko ritel kami di Bandung.",
+    });
+    assert.ok((await kinds(umkm)).includes("proposal_received"));
+    const { partnershipId } = await umkm.proposal.respond.mutate({
+      id: proposal.id,
+      decision: "accepted",
+    });
+    const pid = partnershipId!;
+    assert.ok((await kinds(mitra)).includes("proposal_accepted"));
+    assert.ok((await kinds(pemda)).includes("partnership_created"));
+
+    await mitra.partnership.proposeAgreement.mutate({
+      partnershipId: pid,
+      summary: "Reseller batik di 10 toko.",
+      scope: "Kota Bandung, konsinyasi.",
+      targets: "200 lembar/bulan",
+      startDate: "2026-12-01",
+      endDate: "2027-05-31",
+    });
+    assert.ok((await kinds(umkm)).includes("agreement_proposed"));
+    await umkm.partnership.approveAgreement.mutate({ id: pid, version: 1 });
+    assert.ok((await kinds(mitra)).includes("partnership_started"));
+    assert.ok((await kinds(pemda)).includes("partnership_started"));
+
+    // Pemda tetap tidak bisa mengubah kemitraan, tetapi bisa mengirim pengingat.
+    await assert.rejects(
+      () =>
+        pemda.partnership.addProgress.mutate({
+          partnershipId: pid,
+          title: "Coba",
+          note: "Pemda mencoba menulis progres",
+          progressPct: 10,
+        }),
+      isCode("FORBIDDEN")
+    );
+    const beforeRemind = await pemda.partnership.get.query({ id: pid });
+    await pemda.monitoring.remind.mutate({
+      partnershipId: pid,
+      message: "Mohon catat progres penjualan bulan ini.",
+    });
+    await assert.rejects(
+      () => pemda.monitoring.remind.mutate({ partnershipId: pid, message: "Pengingat kedua." }),
+      isCode("TOO_MANY_REQUESTS")
+    );
+    assert.ok((await kinds(umkm)).includes("pemda_reminder"));
+    assert.ok((await kinds(mitra)).includes("pemda_reminder"));
+    const afterRemind = await pemda.partnership.get.query({ id: pid });
+    assert.equal(afterRemind.status, "ongoing");
+    assert.equal(afterRemind.lastActivityAt.getTime(), beforeRemind.lastActivityAt.getTime());
+    assert.ok(afterRemind.timeline.some((e) => e.action === "pemda.remind"));
+
+    // Detail pelaku usaha di monitoring memuat kemitraan & hitungan proposal (tanpa isi).
+    const acc = await pemda.monitoring.account.query({ userId: umkmUserId });
+    assert.equal(acc.stage, "verified");
+    assert.equal(acc.partnerships.length, 1);
+    assert.ok(acc.proposals.some((p) => p.direction === "received" && p.status === "accepted"));
+
+    // Notifikasi milik sendiri bisa ditandai dibaca.
+    assert.ok((await umkm.notification.unreadCount.query()) > 0);
+    await umkm.notification.markRead.mutate({});
+    assert.equal(await umkm.notification.unreadCount.query(), 0);
+
+    // Hanya Admin yang dapat menonaktifkan akun; sesi akun itu langsung dicabut.
+    await assert.rejects(
+      () => pemda.monitoring.setAccountStatus.mutate({ userId: umkmUserId, status: "disabled" }),
+      isCode("FORBIDDEN")
+    );
+    await admin.monitoring.setAccountStatus.mutate({ userId: umkmUserId, status: "disabled" });
+    await assert.rejects(() => umkm.auth.me.query(), isCode("UNAUTHORIZED"));
+    const hidden = await client("").directory.search.query({ verifiedOnly: true });
+    assert.equal(
+      hidden.items.some((o) => o.id === umkmOrg.id),
+      false
+    );
+  });
 });

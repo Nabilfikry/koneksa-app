@@ -1,6 +1,7 @@
 // Konstanta domain diambil dari paket `server` (satu sumber kebenaran), ditambah
 // pemetaan tampilan (warna badge) khusus web.
 import {
+  type AccountStage,
   PARTNERSHIP_STATUS_LABEL,
   PROPOSAL_STATUS_LABEL,
   type PartnershipStatus,
@@ -42,4 +43,11 @@ export const PARTNERSHIP_CHART_COLOR: Record<PartnershipStatus, string> = {
   completion_requested: "var(--secondary)",
   completed: "var(--success)",
   cancelled: "var(--subtle)",
+};
+
+export const ACCOUNT_STAGE_TONE: Record<AccountStage, Tone> = {
+  registered: "neutral",
+  onboarded: "warning",
+  published: "info",
+  verified: "success",
 };

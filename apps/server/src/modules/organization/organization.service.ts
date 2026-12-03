@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   exists,
+  gte,
   ilike,
   inArray,
   isNotNull,
@@ -18,8 +19,9 @@ import {
 } from "drizzle-orm";
 import { DbService, type DbExecutor } from "../../db/db.service.js";
 import { businessNeeds, organizations, products, users } from "../../db/schema/index.js";
-import type { CollabType, OrgType } from "../../shared/domain.js";
+import type { AccountStage, CollabType, OrgType } from "../../shared/domain.js";
 import { AuditService, type AuditActor } from "../audit/audit.service.js";
+import { NotificationService } from "../notification/notification.service.js";
 import type {
   DirectorySearchInput,
   OrgProfileInput,
@@ -59,12 +61,15 @@ function slugify(input: string): string {
     .slice(0, 60);
 }
 
+const ORG_LABEL: Record<OrgType, string> = { umkm: "UMKM", mitra: "Mitra Industri" };
+
 /** Pemilik tabel: organizations, products, business_needs. */
 @Injectable()
 export class OrganizationService {
   constructor(
     @Inject(DbService) private readonly dbService: DbService,
-    @Inject(AuditService) private readonly audit: AuditService
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(NotificationService) private readonly notifications: NotificationService
   ) {}
 
   private get db() {
@@ -198,6 +203,12 @@ export class OrganizationService {
           entityId: row!.id,
         }
       );
+      await this.notifications.toStaff(tx, {
+        kind: "org_onboarded",
+        title: `${ORG_LABEL[type]} melengkapi profil: ${row!.name}`,
+        body: `${row!.category} · ${row!.city}. Profil masih draf sampai dipublikasikan pemilik.`,
+        link: `/pemda/pelaku-usaha/${actor.userId}`,
+      });
       return row!;
     });
   }
@@ -235,8 +246,228 @@ export class OrganizationService {
         entity: "organization",
         entityId: orgId,
       });
+      if (published && org.status !== "published") {
+        await this.notifications.toStaff(tx, {
+          kind: "org_published",
+          title: `${ORG_LABEL[org.type]} terpublikasi: ${org.name}`,
+          body: org.verifiedAt
+            ? "Profil kini tampil di direktori."
+            : "Profil kini tampil di direktori dan siap diverifikasi administratif.",
+          link: `/pemda/pelaku-usaha/${org.ownerUserId}`,
+        });
+      }
       return row!;
     });
+  }
+
+  /**
+   * F21: verifikasi administratif oleh Pemda/Admin (BR-12: bukan sertifikasi legal).
+   * Mengisi/mengosongkan `verified_at`, dicatat di audit, dan diberitahukan ke pemilik.
+   */
+  async setVerified(actor: AuditActor, orgId: string, verified: boolean, note?: string) {
+    return this.db.transaction(async (tx) => {
+      const [org] = await tx
+        .select()
+        .from(organizations)
+        .where(eq(organizations.id, orgId))
+        .for("update");
+      if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Organisasi tidak ditemukan" });
+      if (verified === Boolean(org.verifiedAt)) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: verified ? "Organisasi sudah terverifikasi." : "Organisasi belum terverifikasi.",
+        });
+      }
+      if (verified && org.status !== "published") {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Hanya profil yang sudah dipublikasikan yang dapat diverifikasi.",
+        });
+      }
+      const now = new Date();
+      const [row] = await tx
+        .update(organizations)
+        .set({ verifiedAt: verified ? now : null, updatedAt: now })
+        .where(eq(organizations.id, orgId))
+        .returning({ id: organizations.id, verifiedAt: organizations.verifiedAt });
+      await this.audit.record(tx, actor, {
+        module: "organization",
+        action: verified ? "organization.verify" : "organization.unverify",
+        entity: "organization",
+        entityId: orgId,
+        meta: note ? { reason: note } : {},
+      });
+      await this.notifications.toUsers(tx, [org.ownerUserId], {
+        kind: verified ? "org_verified" : "org_unverified",
+        title: verified
+          ? "Profil Anda terverifikasi Pemda"
+          : "Status verifikasi profil Anda dicabut",
+        body:
+          note ??
+          (verified
+            ? "Badge terverifikasi kini tampil di direktori dan profil publik."
+            : "Hubungi Pemda untuk informasi lebih lanjut."),
+        link: "/app/profil",
+      });
+      return row!;
+    });
+  }
+
+  /** Pemilik akun tiap organisasi, untuk penerima notifikasi modul lain. */
+  async ownerIds(orgIds: string[]) {
+    if (orgIds.length === 0) return new Map<string, string>();
+    const rows = await this.db
+      .select({ id: organizations.id, owner: organizations.ownerUserId })
+      .from(organizations)
+      .where(inArray(organizations.id, orgIds));
+    return new Map(rows.map((r) => [r.id, r.owner]));
+  }
+
+  // ---------- Monitoring pelaku usaha (Pemda) ----------
+
+  private stageExpr() {
+    return sql<AccountStage>`case
+      when ${organizations.id} is null then 'registered'
+      when ${organizations.verifiedAt} is not null then 'verified'
+      when ${organizations.status} = 'published' then 'published'
+      else 'onboarded' end`;
+  }
+
+  /**
+   * Semua akun UMKM/Mitra, termasuk yang baru mendaftar dan belum onboarding, sehingga
+   * Pemda melihat pelaku usaha sejak detik pertama registrasi.
+   */
+  async accountsForMonitoring(input: { role?: OrgType; stage?: AccountStage; q?: string }) {
+    const stage = this.stageExpr();
+    const conds: SQL[] = [inArray(users.role, ["umkm", "mitra"]), isNull(users.deletedAt)];
+    if (input.role) conds.push(eq(users.role, input.role));
+    if (input.q) {
+      const like = `%${input.q}%`;
+      conds.push(
+        or(ilike(users.name, like), ilike(users.email, like), ilike(organizations.name, like))!
+      );
+    }
+    const base = and(...conds);
+    const [rows, stageCounts] = await Promise.all([
+      this.db
+        .select({
+          userId: users.id,
+          name: users.name,
+          email: users.email,
+          role: users.role,
+          emailVerified: users.emailVerified,
+          accountStatus: users.accountStatus,
+          registeredAt: users.createdAt,
+          stage,
+          org: {
+            id: organizations.id,
+            name: organizations.name,
+            slug: organizations.slug,
+            category: organizations.category,
+            city: organizations.city,
+            logoUrl: organizations.logoUrl,
+            status: organizations.status,
+            verifiedAt: organizations.verifiedAt,
+          },
+        })
+        .from(users)
+        .leftJoin(organizations, eq(organizations.ownerUserId, users.id))
+        .where(input.stage ? and(base, sql`${stage} = ${input.stage}`) : base)
+        .orderBy(desc(users.createdAt))
+        .limit(300),
+      this.db
+        .select({ stage, n: count() })
+        .from(users)
+        .leftJoin(organizations, eq(organizations.ownerUserId, users.id))
+        .where(base)
+        .groupBy(sql`1`),
+    ]);
+    return {
+      items: rows.map((r) => ({ ...r, org: r.org?.id ? r.org : null })),
+      stages: Object.fromEntries(stageCounts.map((s) => [s.stage, Number(s.n)])) as Partial<
+        Record<AccountStage, number>
+      >,
+    };
+  }
+
+  /** Detail satu akun pelaku usaha untuk Pemda (termasuk kontak, untuk pembinaan). */
+  async accountDetail(userId: string) {
+    const [row] = await this.db
+      .select({
+        userId: users.id,
+        name: users.name,
+        email: users.email,
+        phone: users.phone,
+        role: users.role,
+        emailVerified: users.emailVerified,
+        accountStatus: users.accountStatus,
+        registeredAt: users.createdAt,
+        stage: this.stageExpr(),
+      })
+      .from(users)
+      .leftJoin(organizations, eq(organizations.ownerUserId, users.id))
+      .where(
+        and(eq(users.id, userId), inArray(users.role, ["umkm", "mitra"]), isNull(users.deletedAt))
+      );
+    if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Akun tidak ditemukan" });
+    const org = (await this.findByOwner(userId)) ?? null;
+    if (!org) return { ...row, org: null, products: [], needs: [] };
+    const [productRows, needRows] = await Promise.all([
+      this.db
+        .select({
+          id: products.id,
+          name: products.name,
+          priceIdr: products.priceIdr,
+          unit: products.unit,
+          archivedAt: products.archivedAt,
+        })
+        .from(products)
+        .where(eq(products.orgId, org.id))
+        .orderBy(asc(products.name)),
+      this.listNeeds(org.id),
+    ]);
+    return { ...row, org, products: productRows, needs: needRows };
+  }
+
+  /** Corong pendaftaran untuk dashboard Pemda. */
+  async accountFunnel() {
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const base = and(inArray(users.role, ["umkm", "mitra"]), isNull(users.deletedAt));
+    const [byStage, newWeek, latest] = await Promise.all([
+      this.db
+        .select({ role: users.role, stage: this.stageExpr(), n: count() })
+        .from(users)
+        .leftJoin(organizations, eq(organizations.ownerUserId, users.id))
+        .where(base)
+        .groupBy(sql`1`, sql`2`),
+      this.db
+        .select({ n: count() })
+        .from(users)
+        .where(and(base, gte(users.createdAt, weekAgo))),
+      this.db
+        .select({
+          userId: users.id,
+          name: users.name,
+          role: users.role,
+          registeredAt: users.createdAt,
+          stage: this.stageExpr(),
+          orgName: organizations.name,
+        })
+        .from(users)
+        .leftJoin(organizations, eq(organizations.ownerUserId, users.id))
+        .where(base)
+        .orderBy(desc(users.createdAt))
+        .limit(6),
+    ]);
+    return {
+      byStage: byStage.map((r) => ({
+        role: r.role as OrgType,
+        stage: r.stage,
+        count: Number(r.n),
+      })),
+      newLast7Days: Number(newWeek[0]?.n ?? 0),
+      latest,
+    };
   }
 
   // ---------- Produk (FR-05.1, FR-05.2 versi ringan) ----------
@@ -461,6 +692,25 @@ export class OrganizationService {
       .from(organizations)
       .where(and(eq(organizations.slug, slug), this.visibleCondition("umkm")));
     if (!org) throw new TRPCError({ code: "NOT_FOUND", message: "Profil UMKM tidak ditemukan" });
+    return { ...org, ...(await this.catalog(org.id)) };
+  }
+
+  /**
+   * Profil pihak lawan dalam proposal/kemitraan. Kedua pihak sudah saling terhubung, jadi
+   * tidak dibatasi status publikasi; tetap hanya kolom publik (tanpa kontak & alamat).
+   */
+  async counterpartProfile(orgId: string) {
+    const [org] = await this.db
+      .select(publicOrgColumns)
+      .from(organizations)
+      .where(eq(organizations.id, orgId));
+    if (!org) return null;
+    const catalog = org.type === "umkm" ? await this.catalog(org.id) : { products: [], needs: [] };
+    return { ...org, ...catalog };
+  }
+
+  /** Produk aktif & kebutuhan terbuka sebuah UMKM (data publik). */
+  private async catalog(orgId: string) {
     const [productRows, needRows] = await Promise.all([
       this.db
         .select({
@@ -472,7 +722,7 @@ export class OrganizationService {
           imageUrl: products.imageUrl,
         })
         .from(products)
-        .where(and(eq(products.orgId, org.id), isNull(products.archivedAt)))
+        .where(and(eq(products.orgId, orgId), isNull(products.archivedAt)))
         .orderBy(asc(products.name)),
       this.db
         .select({
@@ -483,10 +733,10 @@ export class OrganizationService {
           createdAt: businessNeeds.createdAt,
         })
         .from(businessNeeds)
-        .where(and(eq(businessNeeds.orgId, org.id), eq(businessNeeds.status, "open")))
+        .where(and(eq(businessNeeds.orgId, orgId), eq(businessNeeds.status, "open")))
         .orderBy(desc(businessNeeds.createdAt)),
     ]);
-    return { ...org, products: productRows, needs: needRows };
+    return { products: productRows, needs: needRows };
   }
 
   /** Daftar Mitra terpublikasi untuk UMKM yang ingin mengirim proposal (FR-12.1, FR-16.2). */

@@ -68,7 +68,7 @@ Backend KONEKSA dibangun di atas **NestJS + Node.js** dengan HTTP adapter **Fast
 
 ### 3.1. Konsep Dasar Modular Monolith & Dual Interface
 - **Physical Monolith**: Seluruh modul backend berada dalam satu unit aplikasi deployable (`apps/server`) tanpa latensi jaringan antar-service mikro.
-- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (aktif: `health`, `mail`, `audit`, `organization`, `proposal`, `partnership`, `monitoring`; berikutnya: `program`, `verification`, `admin`).
+- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (aktif: `health`, `mail`, `audit`, `notification`, `organization`, `proposal`, `partnership`, `monitoring`; berikutnya: `program`, `verification`, `admin`).
 
 Setiap modul domain memiliki **dua antarmuka publik**:
 1. **External API Interface (Untuk Frontend)**:
@@ -121,5 +121,6 @@ Sebelum menyatakan pekerjaan selesai atau mengajukan commit/PR:
 - Status kemitraan: `drafting`, `awaiting_approval`, `ongoing`, `completion_requested`, `completed`, `cancelled`. Semua perpindahan lewat `assertTransition` di `apps/server/src/modules/partnership/partnership.state.ts`; jangan menulis kolom `status` di tempat lain.
 - Persetujuan disimpan per versi di tabel `approvals`; mengubah isi kesepakatan = versi baru.
 - Konstanta domain (kategori, jenis kerja sama, status, label) hanya didefinisikan di `apps/server/src/shared/domain.ts` dan diimpor web lewat `server` / `@/lib/domain`.
-- Pemda hanya membaca (area `/pemda`); tidak ada procedure mutasi kemitraan untuk role `pemda`.
+- Pemda hanya membaca (area `/pemda`); tidak ada procedure mutasi kemitraan untuk role `pemda`. Pengecualian yang tidak mengubah kemitraan: `monitoring.remind` (notifikasi + audit) dan `monitoring.setVerified` (verifikasi organisasi).
+- Peristiwa yang perlu diketahui role lain memanggil `NotificationService.toUsers`/`toStaff` di dalam transaksi yang sama; penerima organisasi diambil lewat `OrganizationService.ownerIds`.
 - Email memakai `MailService`; jangan memanggil provider email langsung dari modul lain.

@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { COLLAB_TYPE_LABEL, PROPOSAL_TONE, proposalLabel } from "@/lib/domain";
-import { formatDateTime } from "@/lib/format";
+import { formatDateId, formatDateTime } from "@/lib/format";
 import { useProposalSummary } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { CounterpartProfile } from "./CounterpartProfile";
@@ -102,6 +102,21 @@ export function ProposalDetail({ id }: { id: string }) {
                     Terkait kebutuhan: <span className="font-semibold text-ink">{p.needTitle}</span>
                   </p>
                 ) : null}
+                {p.region || p.volume || p.pricingTerms || p.durationMonths || p.targetStart ? (
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    {p.region ? <Term label="Wilayah" value={p.region} /> : null}
+                    {p.volume ? <Term label="Volume / target" value={p.volume} /> : null}
+                    {p.pricingTerms ? (
+                      <Term label="Skema harga / margin" value={p.pricingTerms} wide />
+                    ) : null}
+                    {p.durationMonths ? (
+                      <Term label="Durasi" value={`${p.durationMonths} bulan`} />
+                    ) : null}
+                    {p.targetStart ? (
+                      <Term label="Target mulai" value={formatDateId(p.targetStart)} />
+                    ) : null}
+                  </dl>
+                ) : null}
                 <p className="leading-relaxed whitespace-pre-line text-ink">{p.message}</p>
                 {p.responseNote ? (
                   <div className="flex gap-3 rounded-xl bg-lighterror/60 p-4">
@@ -175,5 +190,14 @@ export function ProposalDetail({ id }: { id: string }) {
         </aside>
       </div>
     </>
+  );
+}
+
+function Term({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={`rounded-xl bg-canvas p-3.5 ${wide ? "sm:col-span-2" : ""}`}>
+      <dt className="text-xs font-semibold text-ink-subtle">{label}</dt>
+      <dd className="mt-0.5 text-sm text-ink">{value}</dd>
+    </div>
   );
 }

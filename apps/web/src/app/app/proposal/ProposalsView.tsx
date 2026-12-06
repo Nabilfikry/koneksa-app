@@ -226,6 +226,17 @@ function ProposalCard({
         <span className="rounded-full bg-lightprimary px-2.5 py-1 text-xs font-semibold text-brand-ink">
           {COLLAB_TYPE_LABEL[p.type]}
         </span>
+        {p.region ? (
+          <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+            <MapPin className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{p.region}</span>
+          </span>
+        ) : null}
+        {p.durationMonths ? (
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
+            {p.durationMonths} bulan
+          </span>
+        ) : null}
         {p.needTitle ? (
           <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-ink-muted">
             <Target className="size-3 shrink-0" aria-hidden="true" />

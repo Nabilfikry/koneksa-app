@@ -24,12 +24,37 @@ const text = (min: number, max: number, label: string) =>
     .min(min, `${label} minimal ${min} karakter`)
     .max(max, `${label} maksimal ${max} karakter`);
 
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Maksimal ${max} karakter`)
+    .optional()
+    .nullable()
+    .transform((v) => v || null);
+
 export const sendProposalInput = z.object({
   receiverOrgId: z.string().uuid(),
   needId: z.string().uuid().optional().nullable(),
   type: z.enum(COLLAB_TYPES, { message: "Pilih jenis kerja sama" }),
   title: text(5, 140, "Judul"),
   message: text(20, 3000, "Pesan"),
+  region: optionalText(120),
+  volume: optionalText(160),
+  pricingTerms: optionalText(300),
+  durationMonths: z.coerce
+    .number()
+    .int("Durasi harus bilangan bulat")
+    .min(1, "Durasi minimal 1 bulan")
+    .max(60, "Durasi maksimal 60 bulan")
+    .optional()
+    .nullable(),
+  targetStart: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
+    .optional()
+    .nullable()
+    .transform((v) => v || null),
 });
 export type SendProposalInput = z.infer<typeof sendProposalInput>;
 
@@ -101,6 +126,11 @@ export class ProposalService {
             type: input.type,
             title: input.title,
             message: input.message,
+            region: input.region ?? null,
+            volume: input.volume ?? null,
+            pricingTerms: input.pricingTerms ?? null,
+            durationMonths: input.durationMonths ?? null,
+            targetStart: input.targetStart ?? null,
           })
           .returning();
         await this.audit.record(tx, actor, {

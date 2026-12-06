@@ -2,6 +2,7 @@ import { BadgeCheck, CalendarDays, Factory, Info, MapPin, Package, Target } from
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
+import { NeedFacts, ProductFacts } from "@/components/koneksa/TradeDetails";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { COLLAB_TYPE_LABEL, type CollabType } from "@/lib/domain";
@@ -23,12 +24,21 @@ export interface UmkmProfile {
     unit: string;
     description: string;
     imageUrl: string | null;
+    minOrderQty: number | null;
+    wholesalePriceIdr: number | null;
+    netContent: string | null;
+    shelfLife: string | null;
+    leadTimeDays: number | null;
   }[];
   needs: {
     id: string;
     type: CollabType;
     title: string;
     description: string;
+    volume: string | null;
+    region: string | null;
+    budget: string | null;
+    deadline: string | null;
     createdAt: Date | string;
   }[];
 }
@@ -118,6 +128,7 @@ export function UmkmProfileView({
                             {p.description}
                           </p>
                         ) : null}
+                        <ProductFacts p={p} />
                       </div>
                     </li>
                   ))}
@@ -149,6 +160,7 @@ export function UmkmProfileView({
                     </span>
                     <p className="mt-2.5 font-medium text-ink">{n.title}</p>
                     <p className="mt-1 text-sm text-ink-muted">{n.description}</p>
+                    <NeedFacts n={n} />
                     <p className="mt-2 text-xs text-ink-subtle">
                       Dibuka {formatDateId(n.createdAt)}
                     </p>

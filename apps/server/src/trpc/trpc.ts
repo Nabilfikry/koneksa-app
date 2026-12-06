@@ -20,13 +20,26 @@ export const t = initTRPC.context<TrpcContext>().create({
   errorFormatter({ shape, error }) {
     // Detail database/stack tidak pernah dikirim ke client.
     const isInternal = error.code === "INTERNAL_SERVER_ERROR";
+    // Galat validasi: kunci = nama field terakhir (juga untuk input bersarang `data.*`),
+    // dan pesan toast berupa kalimat pertama, bukan JSON mentah.
+    const zodError =
+      error.cause instanceof ZodError
+        ? error.cause.issues.reduce<Record<string, string[]>>((acc, issue) => {
+            const key = String(issue.path[issue.path.length - 1] ?? "_");
+            (acc[key] ??= []).push(issue.message);
+            return acc;
+          }, {})
+        : null;
+    const firstIssue = error.cause instanceof ZodError ? error.cause.issues[0]?.message : null;
     return {
       ...shape,
-      message: isInternal ? "Terjadi kesalahan pada server. Coba lagi." : shape.message,
+      message: isInternal
+        ? "Terjadi kesalahan pada server. Coba lagi."
+        : (firstIssue ?? shape.message),
       data: {
         ...shape.data,
         stack: undefined,
-        zodError: error.cause instanceof ZodError ? error.cause.flatten().fieldErrors : null,
+        zodError,
       },
     };
   },

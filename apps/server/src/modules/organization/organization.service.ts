@@ -739,6 +739,11 @@ export class OrganizationService {
           unit: products.unit,
           description: products.description,
           imageUrl: products.imageUrl,
+          minOrderQty: products.minOrderQty,
+          wholesalePriceIdr: products.wholesalePriceIdr,
+          netContent: products.netContent,
+          shelfLife: products.shelfLife,
+          leadTimeDays: products.leadTimeDays,
         })
         .from(products)
         .where(and(eq(products.orgId, orgId), isNull(products.archivedAt)))
@@ -749,6 +754,10 @@ export class OrganizationService {
           type: businessNeeds.type,
           title: businessNeeds.title,
           description: businessNeeds.description,
+          volume: businessNeeds.volume,
+          region: businessNeeds.region,
+          budget: businessNeeds.budget,
+          deadline: businessNeeds.deadline,
           createdAt: businessNeeds.createdAt,
         })
         .from(businessNeeds)

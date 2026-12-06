@@ -22,6 +22,20 @@
       "when": 1796306761375,
       "tag": "0002_media_files",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796518862731,
+      "tag": "0003_proposal_structured_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796524961265,
+      "tag": "0004_product_need_details",
+      "breakpoints": true
     }
   ]
 }

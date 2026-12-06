@@ -25,6 +25,8 @@ interface NeedOption {
   id: string;
   type: CollabType;
   title: string;
+  region?: string | null;
+  volume?: string | null;
 }
 
 /**
@@ -51,6 +53,11 @@ export function SendProposalDialog({
   const [type, setType] = useState<CollabType>(initialNeed?.type ?? needs[0]?.type ?? "distribusi");
   const [title, setTitle] = useState(initialNeed ? initialNeed.title : "");
   const [message, setMessage] = useState("");
+  const [region, setRegion] = useState(initialNeed?.region ?? "");
+  const [volume, setVolume] = useState(initialNeed?.volume ?? "");
+  const [pricingTerms, setPricingTerms] = useState("");
+  const [durationMonths, setDurationMonths] = useState("");
+  const [targetStart, setTargetStart] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const send = useMutation(
@@ -74,13 +81,15 @@ export function SendProposalDialog({
     if (n) {
       setType(n.type);
       if (!title) setTitle(n.title);
+      if (!region && n.region) setRegion(n.region);
+      if (!volume && n.volume) setVolume(n.volume);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !send.isPending && setOpen(o)}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Kirim proposal ke {receiver.name}</DialogTitle>
           <DialogDescription>
@@ -99,6 +108,11 @@ export function SendProposalDialog({
               type,
               title,
               message,
+              region: region || null,
+              volume: volume || null,
+              pricingTerms: pricingTerms || null,
+              durationMonths: durationMonths ? Number(durationMonths) : null,
+              targetStart: targetStart || null,
             });
           }}
         >
@@ -145,12 +159,80 @@ export function SendProposalDialog({
               aria-invalid={!!errors.title}
             />
           </Field>
+          <fieldset className="grid gap-4 rounded-xl border border-hairline p-4 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold text-ink">
+              Rincian penawaran (opsional, disarankan)
+            </legend>
+            <Field
+              id="p-region"
+              label="Wilayah"
+              error={errors.region}
+              hint="Cakupan area kerja sama."
+            >
+              <Input
+                id="p-region"
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                placeholder="Contoh: Bandung Raya & Jabodetabek"
+                maxLength={120}
+              />
+            </Field>
+            <Field
+              id="p-volume"
+              label="Volume / target"
+              error={errors.volume}
+              hint="Jumlah atau target per periode."
+            >
+              <Input
+                id="p-volume"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                placeholder="Contoh: 60 gerai, 1.200 bungkus/bulan"
+                maxLength={160}
+              />
+            </Field>
+            <Field
+              id="p-pricing"
+              label="Skema harga / margin"
+              error={errors.pricingTerms}
+              hint="Harga beli, margin, atau bagi hasil yang ditawarkan."
+              className="sm:col-span-2"
+            >
+              <Input
+                id="p-pricing"
+                value={pricingTerms}
+                onChange={(e) => setPricingTerms(e.target.value)}
+                placeholder="Contoh: Harga grosir Rp 14.000/bungkus, margin reseller 20%"
+                maxLength={300}
+              />
+            </Field>
+            <Field id="p-duration" label="Durasi (bulan)" error={errors.durationMonths}>
+              <Input
+                id="p-duration"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={60}
+                value={durationMonths}
+                onChange={(e) => setDurationMonths(e.target.value)}
+                placeholder="Contoh: 6"
+              />
+            </Field>
+            <Field id="p-start" label="Target mulai" error={errors.targetStart}>
+              <Input
+                id="p-start"
+                type="date"
+                value={targetStart}
+                onChange={(e) => setTargetStart(e.target.value)}
+              />
+            </Field>
+          </fieldset>
           <Field
             id="p-message"
-            label="Rincian penawaran"
+            label="Pesan & penjelasan"
             required
             error={errors.message}
-            hint="Jelaskan skema, wilayah, volume, dan harapan Anda (min. 20 karakter)."
+            hint="Perkenalkan diri, latar belakang, dan harapan Anda (min. 20 karakter)."
           >
             <Textarea
               id="p-message"

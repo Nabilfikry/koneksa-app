@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { Field } from "@/components/koneksa/Field";
 import { ImageInput } from "@/components/koneksa/ImageInput";
+import { ProductFacts } from "@/components/koneksa/TradeDetails";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,8 +33,15 @@ type Product = {
   unit: string;
   description: string;
   imageUrl: string | null;
+  minOrderQty: number | null;
+  wholesalePriceIdr: number | null;
+  netContent: string | null;
+  shelfLife: string | null;
+  leadTimeDays: number | null;
   archivedAt: Date | null;
 };
+
+const toInt = (s: string) => (s.trim() === "" ? null : Number(s.replace(/\D/g, "")));
 
 function ProductDialog({
   product,
@@ -52,6 +60,11 @@ function ProductDialog({
     unit: product?.unit ?? "pcs",
     description: product?.description ?? "",
     imageUrl: product?.imageUrl ?? "",
+    minOrderQty: product?.minOrderQty != null ? String(product.minOrderQty) : "",
+    wholesalePriceIdr: product?.wholesalePriceIdr != null ? String(product.wholesalePriceIdr) : "",
+    netContent: product?.netContent ?? "",
+    shelfLife: product?.shelfLife ?? "",
+    leadTimeDays: product?.leadTimeDays != null ? String(product.leadTimeDays) : "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const opts = {
@@ -78,6 +91,11 @@ function ProductDialog({
       unit: v.unit || "pcs",
       description: v.description,
       imageUrl: v.imageUrl || null,
+      minOrderQty: toInt(v.minOrderQty),
+      wholesalePriceIdr: toInt(v.wholesalePriceIdr),
+      netContent: v.netContent || null,
+      shelfLife: v.shelfLife || null,
+      leadTimeDays: toInt(v.leadTimeDays),
     };
     if (product) update.mutate({ id: product.id, data });
     else create.mutate(data);
@@ -85,7 +103,7 @@ function ProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{product ? "Ubah produk" : "Tambah produk"}</DialogTitle>
           <DialogDescription>
@@ -122,6 +140,72 @@ function ProductDialog({
               />
             </Field>
           </div>
+          <fieldset className="grid gap-4 rounded-xl border border-hairline p-4 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold text-ink">
+              Info untuk calon Mitra (opsional, disarankan)
+            </legend>
+            <Field
+              id="pr-moq"
+              label="Minimal order"
+              error={errors.minOrderQty}
+              hint={`Jumlah minimum per pesanan (dalam ${v.unit || "satuan"}).`}
+            >
+              <Input
+                id="pr-moq"
+                inputMode="numeric"
+                value={v.minOrderQty}
+                onChange={(e) => setV({ ...v, minOrderQty: e.target.value })}
+                placeholder="Contoh: 50"
+              />
+            </Field>
+            <Field
+              id="pr-wholesale"
+              label="Harga grosir (Rp)"
+              error={errors.wholesalePriceIdr}
+              hint="Harga untuk Mitra, maksimal sama dengan harga eceran."
+            >
+              <Input
+                id="pr-wholesale"
+                inputMode="numeric"
+                value={v.wholesalePriceIdr}
+                onChange={(e) => setV({ ...v, wholesalePriceIdr: e.target.value })}
+                placeholder="Contoh: 14000"
+              />
+            </Field>
+            <Field id="pr-net" label="Netto / ukuran" error={errors.netContent}>
+              <Input
+                id="pr-net"
+                value={v.netContent}
+                onChange={(e) => setV({ ...v, netContent: e.target.value })}
+                placeholder="Contoh: 200 g"
+                maxLength={40}
+              />
+            </Field>
+            <Field id="pr-shelf" label="Masa simpan" error={errors.shelfLife}>
+              <Input
+                id="pr-shelf"
+                value={v.shelfLife}
+                onChange={(e) => setV({ ...v, shelfLife: e.target.value })}
+                placeholder="Contoh: 6 bulan"
+                maxLength={40}
+              />
+            </Field>
+            <Field
+              id="pr-lead"
+              label="Lead time (hari)"
+              error={errors.leadTimeDays}
+              hint="Waktu dari pesanan sampai siap kirim. Isi 0 bila siap kirim."
+              className="sm:col-span-2"
+            >
+              <Input
+                id="pr-lead"
+                inputMode="numeric"
+                value={v.leadTimeDays}
+                onChange={(e) => setV({ ...v, leadTimeDays: e.target.value })}
+                placeholder="Contoh: 3"
+              />
+            </Field>
+          </fieldset>
           <Field id="pr-desc" label="Deskripsi" error={errors.description}>
             <Textarea
               id="pr-desc"
@@ -256,6 +340,12 @@ export function ProductsView() {
                 </p>
                 {p.description ? (
                   <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{p.description}</p>
+                ) : null}
+                <ProductFacts p={p} />
+                {p.minOrderQty == null && p.wholesalePriceIdr == null && !p.archivedAt ? (
+                  <p className="mt-2 text-xs text-ink-subtle">
+                    Lengkapi minimal order dan harga grosir agar Mitra lebih mudah menilai.
+                  </p>
                 ) : null}
                 <div className="mt-auto flex gap-2 pt-4">
                   <Button variant="soft" size="sm" onClick={() => openDialog(p)}>

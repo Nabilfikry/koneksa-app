@@ -3,13 +3,14 @@
 import { useDeferredValue, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, MapPin, Search, Send } from "lucide-react";
+import { BadgeCheck, Building2, MapPin, Search, Send } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { SendProposalDialog } from "@/components/koneksa/SendProposalDialog";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   COLLAB_TYPES,
@@ -74,30 +75,24 @@ export function MitraSearchView() {
             className="pl-10"
           />
         </div>
-        <NativeSelect
+        <Select
           aria-label="Jenis dukungan"
           value={supportType}
-          onChange={(e) => setSupportType(e.target.value as CollabType | "")}
-        >
-          <option value="">Semua dukungan</option>
-          {COLLAB_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {COLLAB_TYPE_LABEL[t]}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
+          onValueChange={(v) => setSupportType(v as CollabType | "")}
+          options={[
+            { value: "", label: "Semua dukungan" },
+            ...COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] })),
+          ]}
+        />
+        <Select
           aria-label="Jenis organisasi"
           value={partnerKind}
-          onChange={(e) => setPartnerKind(e.target.value as PartnerKind | "")}
-        >
-          <option value="">Semua jenis</option>
-          {PARTNER_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {PARTNER_KIND_LABEL[k]}
-            </option>
-          ))}
-        </NativeSelect>
+          onValueChange={(v) => setPartnerKind(v as PartnerKind | "")}
+          options={[
+            { value: "", label: "Semua jenis" },
+            ...PARTNER_KINDS.map((k) => ({ value: k, label: PARTNER_KIND_LABEL[k] })),
+          ]}
+        />
       </div>
 
       {list.isLoading ? (
@@ -116,7 +111,15 @@ export function MitraSearchView() {
               <div className="flex items-start gap-3.5">
                 <OrgAvatar name={m.name} logoUrl={m.logoUrl} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-ink">{m.name}</h3>
+                  <h3 className="flex items-center gap-1.5 font-semibold text-ink">
+                    <span className="min-w-0 truncate">{m.name}</span>
+                    {m.verifiedAt ? (
+                      <BadgeCheck
+                        className="size-4 shrink-0 text-primary"
+                        aria-label="Terverifikasi administratif"
+                      />
+                    ) : null}
+                  </h3>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-ink-muted">
                     {m.partnerKind ? (
                       <span className="inline-flex items-center gap-1">

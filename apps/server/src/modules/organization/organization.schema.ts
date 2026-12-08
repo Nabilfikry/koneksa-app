@@ -21,6 +21,16 @@ const optionalText = (max: number) =>
 const UPLOAD_REF =
   /^\/api\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const optionalInt = (min: number, max: number, label: string) =>
+  z
+    .number({ message: `${label} harus berupa angka` })
+    .int(`${label} harus bilangan bulat`)
+    .min(min, `${label} minimal ${min}`)
+    .max(max, `${label} maksimal ${max}`)
+    .optional()
+    .nullable()
+    .transform((v) => v ?? null);
+
 const imageUrl = z
   .string()
   .trim()
@@ -51,22 +61,41 @@ export const orgProfileInput = z.object({
 });
 export type OrgProfileInput = z.infer<typeof orgProfileInput>;
 
-export const productInput = z.object({
-  name: text(3, 100, "Nama produk"),
-  priceIdr: z.coerce
-    .number()
-    .int("Harga harus bilangan bulat")
-    .min(0, "Harga tidak boleh negatif")
-    .max(1_000_000_000),
-  unit: z.string().trim().min(1).max(20).default("pcs"),
-  description: z.string().trim().max(1000).default(""),
-  imageUrl,
-});
+export const productInput = z
+  .object({
+    name: text(3, 100, "Nama produk"),
+    priceIdr: z.coerce
+      .number()
+      .int("Harga harus bilangan bulat")
+      .min(0, "Harga tidak boleh negatif")
+      .max(1_000_000_000),
+    unit: z.string().trim().min(1).max(20).default("pcs"),
+    description: z.string().trim().max(1000).default(""),
+    imageUrl,
+    minOrderQty: optionalInt(1, 1_000_000, "Minimal order"),
+    wholesalePriceIdr: optionalInt(0, 1_000_000_000, "Harga grosir"),
+    netContent: optionalText(40),
+    shelfLife: optionalText(40),
+    leadTimeDays: optionalInt(0, 365, "Lead time"),
+  })
+  .refine((v) => v.wholesalePriceIdr == null || v.wholesalePriceIdr <= v.priceIdr, {
+    message: "Harga grosir tidak boleh lebih tinggi dari harga eceran",
+    path: ["wholesalePriceIdr"],
+  });
 
 export const needInput = z.object({
   type: z.enum(COLLAB_TYPES, { message: "Pilih jenis kebutuhan" }),
   title: text(5, 120, "Judul"),
   description: text(10, 1500, "Deskripsi"),
+  volume: optionalText(160),
+  region: optionalText(120),
+  budget: optionalText(120),
+  deadline: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
+    .optional()
+    .nullable()
+    .transform((v) => v || null),
 });
 
 export const directorySearchInput = z.object({

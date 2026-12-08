@@ -10,6 +10,7 @@ import {
   Package,
   Target,
 } from "lucide-react";
+import { NeedFacts, ProductFacts } from "@/components/koneksa/TradeDetails";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { COLLAB_TYPE_LABEL, PARTNER_KIND_LABEL } from "@/lib/domain";
@@ -146,6 +147,7 @@ export function CounterpartProfile({ org }: { org: Counterpart }) {
                             {p.description}
                           </p>
                         ) : null}
+                        <ProductFacts p={p} />
                       </div>
                     </li>
                   ))}
@@ -171,6 +173,7 @@ export function CounterpartProfile({ org }: { org: Counterpart }) {
                       </span>
                       <p className="mt-2.5 font-medium text-ink">{n.title}</p>
                       <p className="mt-1 line-clamp-3 text-sm text-ink-muted">{n.description}</p>
+                      <NeedFacts n={n} />
                       <p className="mt-2 text-xs text-ink-subtle">
                         Dibuka {formatDateId(n.createdAt)}
                       </p>

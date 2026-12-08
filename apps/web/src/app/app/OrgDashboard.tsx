@@ -129,28 +129,28 @@ export function OrgDashboard() {
             icon={Handshake}
             label="Kemitraan berjalan"
             value={dash.data ? ongoing : "–"}
-            href="/app/kemitraan"
+            href="/app/kemitraan?tampilan=berjalan"
           />
           <StatCard
             tone="warning"
             icon={FileSignature}
             label="Dalam penyusunan"
             value={dash.data ? waiting : "–"}
-            href="/app/kemitraan"
+            href="/app/kemitraan?tampilan=penyusunan"
           />
           <StatCard
             tone="success"
             icon={CheckCircle2}
             label="Selesai"
             value={by ? by.completed : "–"}
-            href="/app/kemitraan"
+            href="/app/kemitraan?tampilan=selesai"
           />
           <StatCard
             tone="secondary"
             icon={Inbox}
             label="Proposal menunggu"
             value={inbox.data ? inbox.data.length : "–"}
-            href="/app/proposal?box=inbox"
+            href="/app/proposal?box=inbox&status=pending"
           />
         </div>
       </div>

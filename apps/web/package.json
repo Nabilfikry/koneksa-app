@@ -26,6 +26,7 @@
     "next": "^16.4.6",
     "radix-ui": "latest",
     "react": "^19.3.1",
+    "react-day-picker": "^9.14.0",
     "react-dom": "^19.3.1",
     "recharts": "latest",
     "server": "workspace:*",

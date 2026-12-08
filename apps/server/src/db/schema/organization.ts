@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { COLLAB_TYPES, ORG_TYPES, PARTNER_KINDS } from "../../shared/domain.js";
 import { users } from "./auth.js";
 
@@ -54,6 +54,12 @@ export const products = pgTable(
     unit: text("unit").notNull().default("pcs"),
     description: text("description").notNull().default(""),
     imageUrl: text("image_url"),
+    // Data niaga untuk calon Mitra (opsional).
+    minOrderQty: integer("min_order_qty"),
+    wholesalePriceIdr: integer("wholesale_price_idr"),
+    netContent: text("net_content"),
+    shelfLife: text("shelf_life"),
+    leadTimeDays: integer("lead_time_days"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -71,6 +77,11 @@ export const businessNeeds = pgTable(
     type: text("type", { enum: COLLAB_TYPES }).notNull(),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
+    // Rincian kebutuhan terstruktur (opsional).
+    volume: text("volume"),
+    region: text("region"),
+    budget: text("budget"),
+    deadline: date("deadline", { mode: "string" }),
     status: text("status", { enum: ["open", "closed"] })
       .notNull()
       .default("open"),

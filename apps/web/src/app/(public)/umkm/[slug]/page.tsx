@@ -44,7 +44,13 @@ export default async function UmkmDetailPage({ params }: { params: Promise<{ slu
   const proposalCta = canPropose ? (
     <SendProposalDialog
       receiver={{ id: org.id, name: org.name }}
-      needs={org.needs.map((n) => ({ id: n.id, type: n.type, title: n.title }))}
+      needs={org.needs.map((n) => ({
+        id: n.id,
+        type: n.type,
+        title: n.title,
+        region: n.region,
+        volume: n.volume,
+      }))}
       trigger={
         <Button>
           <Send /> Kirim proposal

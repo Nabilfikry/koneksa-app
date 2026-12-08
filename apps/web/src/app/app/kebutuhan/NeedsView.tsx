@@ -6,6 +6,7 @@ import { Lock, LockOpen, Pencil, Plus, Target } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { Field } from "@/components/koneksa/Field";
+import { NeedFacts } from "@/components/koneksa/TradeDetails";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { StatusBadge } from "@/components/koneksa/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLLAB_TYPES, COLLAB_TYPE_LABEL, type CollabType } from "@/lib/domain";
 import { errorMessage, fieldErrors } from "@/lib/errors";
@@ -29,6 +32,10 @@ type Need = {
   type: CollabType;
   title: string;
   description: string;
+  volume: string | null;
+  region: string | null;
+  budget: string | null;
+  deadline: string | null;
   status: "open" | "closed";
   createdAt: Date;
 };
@@ -48,6 +55,10 @@ function NeedDialog({
     type: need?.type ?? ("distribusi" as CollabType),
     title: need?.title ?? "",
     description: need?.description ?? "",
+    volume: need?.volume ?? "",
+    region: need?.region ?? "",
+    budget: need?.budget ?? "",
+    deadline: need?.deadline ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const opts = {
@@ -67,7 +78,7 @@ function NeedDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{need ? "Ubah kebutuhan" : "Kebutuhan baru"}</DialogTitle>
           <DialogDescription>
@@ -79,22 +90,24 @@ function NeedDialog({
           onSubmit={(e) => {
             e.preventDefault();
             setErrors({});
-            if (need) update.mutate({ id: need.id, data: v });
-            else create.mutate(v);
+            const data = {
+              ...v,
+              volume: v.volume || null,
+              region: v.region || null,
+              budget: v.budget || null,
+              deadline: v.deadline || null,
+            };
+            if (need) update.mutate({ id: need.id, data });
+            else create.mutate(data);
           }}
         >
           <Field id="n-type" label="Jenis kerja sama" required error={errors.type}>
-            <NativeSelect
+            <Select
               id="n-type"
               value={v.type}
-              onChange={(e) => setV({ ...v, type: e.target.value as CollabType })}
-            >
-              {COLLAB_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {COLLAB_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </NativeSelect>
+              onValueChange={(t) => setV({ ...v, type: t as CollabType })}
+              options={COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] }))}
+            />
           </Field>
           <Field id="n-title" label="Judul" required error={errors.title}>
             <Input
@@ -111,7 +124,7 @@ function NeedDialog({
             label="Deskripsi"
             required
             error={errors.description}
-            hint="Sebutkan volume, wilayah, atau syarat yang Anda harapkan."
+            hint="Jelaskan latar belakang dan syarat lain yang Anda harapkan."
           >
             <Textarea
               id="n-desc"
@@ -122,6 +135,51 @@ function NeedDialog({
               aria-invalid={!!errors.description}
             />
           </Field>
+          <fieldset className="grid gap-4 rounded-xl border border-hairline p-4 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold text-ink">
+              Rincian kebutuhan (opsional, disarankan)
+            </legend>
+            <Field id="n-volume" label="Volume / target" error={errors.volume}>
+              <Input
+                id="n-volume"
+                value={v.volume}
+                onChange={(e) => setV({ ...v, volume: e.target.value })}
+                placeholder="Contoh: 50–100 gerai, 1.200 bungkus/minggu"
+                maxLength={160}
+              />
+            </Field>
+            <Field id="n-region" label="Wilayah" error={errors.region}>
+              <Input
+                id="n-region"
+                value={v.region}
+                onChange={(e) => setV({ ...v, region: e.target.value })}
+                placeholder="Contoh: Jabodetabek"
+                maxLength={120}
+              />
+            </Field>
+            <Field
+              id="n-budget"
+              label="Anggaran / nilai"
+              error={errors.budget}
+              hint="Terutama untuk kebutuhan pendanaan."
+            >
+              <Input
+                id="n-budget"
+                value={v.budget}
+                onChange={(e) => setV({ ...v, budget: e.target.value })}
+                placeholder="Contoh: Rp 50–100 juta"
+                maxLength={120}
+              />
+            </Field>
+            <Field id="n-deadline" label="Batas waktu" error={errors.deadline}>
+              <DatePicker
+                id="n-deadline"
+                clearable
+                value={v.deadline}
+                onChange={(d) => setV({ ...v, deadline: d })}
+              />
+            </Field>
+          </fieldset>
           <DialogFooter>
             <Button
               type="button"
@@ -219,6 +277,7 @@ export function NeedsView() {
               </div>
               <h3 className="mt-3 text-lg font-semibold text-ink">{n.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{n.description}</p>
+              <NeedFacts n={n} />
               <p className="mt-3 text-xs text-ink-subtle">Dibuat {formatDateId(n.createdAt)}</p>
               <div className="mt-4 flex gap-2">
                 <Button variant="soft" size="sm" onClick={() => openDialog(n)}>

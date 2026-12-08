@@ -153,14 +153,11 @@ export default async function LandingPage() {
         <p className="mx-auto mt-5 max-w-xl text-lg text-balance text-ink-muted">
           Cari mitra, sepakati berdua, dan pantau progres sampai selesai.
         </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Button size="lg" className={SOLID} asChild>
-            <Link href="/register?peran=umkm">
-              Daftar sebagai UMKM <ArrowRight />
+        <div className="mt-8 flex justify-center">
+          <Button size="lg" className={cn("min-w-40", SOLID)} asChild>
+            <Link href="/register">
+              Daftar <ArrowRight />
             </Link>
-          </Button>
-          <Button size="lg" variant="outline" className={PLAIN} asChild>
-            <Link href="/register?peran=mitra">Daftar sebagai Mitra</Link>
           </Button>
         </div>
         <div className="mt-12">
@@ -316,21 +313,15 @@ export default async function LandingPage() {
           <h2 className="font-display text-3xl font-semibold text-balance text-canvas sm:text-4xl dark:text-ink">
             Mulai kemitraan pertama Anda
           </h2>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="mt-7 flex justify-center">
             <Button
               size="lg"
-              className="bg-canvas text-ink shadow-none hover:bg-canvas/85 dark:bg-pop-yellow dark:text-pop-ink dark:hover:bg-pop-yellow/85"
+              className="min-w-40 bg-canvas text-ink shadow-none hover:bg-canvas/85 dark:bg-pop-yellow dark:text-pop-ink dark:hover:bg-pop-yellow/85"
               asChild
             >
-              <Link href="/register?peran=umkm">Daftar sebagai UMKM</Link>
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="border-canvas/40 bg-transparent text-canvas hover:border-canvas hover:text-canvas dark:border-hairline dark:bg-transparent dark:text-ink dark:hover:border-ink dark:hover:bg-transparent dark:hover:text-ink"
-              asChild
-            >
-              <Link href="/register?peran=mitra">Daftar sebagai Mitra</Link>
+              <Link href="/register">
+                Daftar <ArrowRight />
+              </Link>
             </Button>
           </div>
         </div>

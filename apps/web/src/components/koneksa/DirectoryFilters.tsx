@@ -4,7 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { COLLAB_TYPES, COLLAB_TYPE_LABEL } from "@/lib/domain";
 
 /** Filter direktori yang tersimpan di URL (bisa dibagikan, SSR-friendly). */
@@ -71,52 +72,46 @@ export function DirectoryFilters({
           <label htmlFor="dir-need" className="sr-only">
             Jenis kebutuhan
           </label>
-          <NativeSelect
+          <Select
             id="dir-need"
             value={params.get("needType") ?? ""}
-            onChange={(e) => update({ needType: e.target.value || null })}
-          >
-            <option value="">Semua kebutuhan</option>
-            {COLLAB_TYPES.map((t) => (
-              <option key={t} value={t}>
-                Butuh {COLLAB_TYPE_LABEL[t].toLowerCase()}
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={(v) => update({ needType: v || null })}
+            placeholder="Kebutuhan"
+            options={[
+              { value: "", label: "Semua kebutuhan" },
+              ...COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] })),
+            ]}
+          />
         </div>
         <div>
           <label htmlFor="dir-cat" className="sr-only">
             Kategori
           </label>
-          <NativeSelect
+          <Select
             id="dir-cat"
             value={params.get("category") ?? ""}
-            onChange={(e) => update({ category: e.target.value || null })}
-          >
-            <option value="">Semua kategori</option>
-            {categories.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.value} ({c.count})
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={(v) => update({ category: v || null })}
+            placeholder="Kategori"
+            options={[
+              { value: "", label: "Semua kategori" },
+              ...categories.map((c) => ({ value: c.value, label: c.value })),
+            ]}
+          />
         </div>
         <div>
           <label htmlFor="dir-city" className="sr-only">
             Kota
           </label>
-          <NativeSelect
+          <Select
             id="dir-city"
             value={params.get("city") ?? ""}
-            onChange={(e) => update({ city: e.target.value || null })}
-          >
-            <option value="">Semua lokasi</option>
-            {cities.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.value} ({c.count})
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={(v) => update({ city: v || null })}
+            placeholder="Lokasi"
+            options={[
+              { value: "", label: "Semua lokasi" },
+              ...cities.map((c) => ({ value: c.value, label: c.value })),
+            ]}
+          />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

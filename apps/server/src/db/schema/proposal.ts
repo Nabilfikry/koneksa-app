@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { COLLAB_TYPES, PROPOSAL_STATUSES } from "../../shared/domain.js";
 import { users } from "./auth.js";
 import { businessNeeds, organizations } from "./organization.js";
@@ -22,6 +32,12 @@ export const proposals = pgTable(
     type: text("type", { enum: COLLAB_TYPES }).notNull(),
     title: text("title").notNull(),
     message: text("message").notNull(),
+    // Rincian penawaran terstruktur (opsional) agar penerima menilai tanpa membaca teks bebas.
+    region: text("region"),
+    volume: text("volume"),
+    pricingTerms: text("pricing_terms"),
+    durationMonths: integer("duration_months"),
+    targetStart: date("target_start", { mode: "string" }),
     status: text("status", { enum: PROPOSAL_STATUSES }).notNull().default("pending"),
     responseNote: text("response_note"),
     respondedBy: text("responded_by").references(() => users.id),

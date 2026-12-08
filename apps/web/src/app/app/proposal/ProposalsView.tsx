@@ -15,6 +15,7 @@ import {
   Search,
   Send,
   Target,
+  X,
 } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
@@ -62,18 +63,41 @@ export function ProposalsView() {
     router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
   };
 
+  // Dibuka dari kartu ungu "Proposal menunggu" di dashboard: tampilan antrean keputusan.
+  const awaiting = box === "inbox" && status === "pending";
+
   return (
     <>
       <PageHeader
-        title="Proposal Kolaborasi"
-        description="Hanya penerima yang dapat menerima atau menolak; pengirim dapat menarik proposal yang masih menunggu."
-        crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Proposal" }]}
+        key={awaiting ? "awaiting" : "all"}
+        title={awaiting ? "Proposal menunggu keputusan" : "Proposal Kolaborasi"}
+        description={
+          awaiting
+            ? "Proposal masuk yang belum Anda jawab. Tinjau lalu terima atau tolak agar pengirim tidak menunggu lama."
+            : "Hanya penerima yang dapat menerima atau menolak; pengirim dapat menarik proposal yang masih menunggu."
+        }
+        tone={awaiting ? "secondary" : "primary"}
+        icon={awaiting ? Inbox : undefined}
+        crumbs={[
+          { label: "Dashboard", href: "/app" },
+          ...(awaiting
+            ? [{ label: "Proposal", href: "/app/proposal" }, { label: "Menunggu keputusan" }]
+            : [{ label: "Proposal" }]),
+        ]}
         actions={
-          <Button asChild>
-            <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
-              <Send /> Kirim proposal baru
-            </Link>
-          </Button>
+          awaiting ? (
+            <Button variant="outline" asChild>
+              <Link href="/app/proposal" scroll={false}>
+                <X /> Lihat semua
+              </Link>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link href={orgType === "umkm" ? "/app/mitra" : "/app/cari"}>
+                <Send /> Kirim proposal baru
+              </Link>
+            </Button>
+          )
         }
       />
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -101,7 +125,9 @@ export function ProposalsView() {
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
                 status === s
-                  ? "bg-primary text-white"
+                  ? awaiting
+                    ? "bg-secondary text-white"
+                    : "bg-primary text-white"
                   : "bg-card text-ink-muted shadow-card hover:text-primary"
               )}
             >

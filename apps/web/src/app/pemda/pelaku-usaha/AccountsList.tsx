@@ -10,7 +10,8 @@ import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { StatusBadge } from "@/components/koneksa/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ACCOUNT_STAGES,
@@ -92,18 +93,15 @@ export function AccountsList() {
               className="pl-10"
             />
           </div>
-          <NativeSelect
+          <Select
             aria-label="Jenis akun"
             value={role ?? ""}
-            onChange={(e) => set("role", e.target.value || null)}
-          >
-            <option value="">UMKM & Mitra</option>
-            {ORG_TYPES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </NativeSelect>
+            onValueChange={(v) => set("role", v || null)}
+            options={[
+              { value: "", label: "UMKM & Mitra" },
+              ...ORG_TYPES.map((r) => ({ value: r, label: ROLE_LABEL[r] })),
+            ]}
+          />
         </div>
         <div
           className="mt-3 flex flex-wrap items-center gap-2"

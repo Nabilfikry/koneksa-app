@@ -1,8 +1,13 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PartnershipsView } from "./PartnershipsView";
 
 export const metadata: Metadata = { title: "Kemitraan" };
 
 export default function PartnershipsPage() {
-  return <PartnershipsView />;
+  return (
+    <Suspense>
+      <PartnershipsView />
+    </Suspense>
+  );
 }

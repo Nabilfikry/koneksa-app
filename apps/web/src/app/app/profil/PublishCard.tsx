@@ -121,21 +121,21 @@ export function PublishCard({
             </li>
           ))}
         </ul>
-        {type === "umkm" ? (
-          <div className="rounded-xl bg-canvas p-3.5 text-sm">
-            {verifiedAt ? (
-              <p className="flex items-center gap-2 text-ink">
-                <BadgeCheck className="size-4 text-primary" aria-hidden="true" /> Terverifikasi
-                administratif sejak {formatDateId(verifiedAt)}
-              </p>
-            ) : (
-              <p className="text-ink-muted">
-                Belum terverifikasi. Verifikasi administratif oleh Pemda tersedia di tahap
-                berikutnya.
-              </p>
-            )}
-          </div>
-        ) : null}
+        <div className="rounded-xl bg-canvas p-3.5 text-sm">
+          {verifiedAt ? (
+            <p className="flex items-center gap-2 text-ink">
+              <BadgeCheck className="size-4 text-primary" aria-hidden="true" /> Terverifikasi
+              administratif sejak {formatDateId(verifiedAt)}
+            </p>
+          ) : (
+            <p className="text-ink-muted">
+              Belum terverifikasi.{" "}
+              {published
+                ? "Pemda akan meninjau profil Anda; badge terverifikasi muncul setelah disetujui."
+                : "Publikasikan profil agar dapat ditinjau dan diverifikasi Pemda."}
+            </p>
+          )}
+        </div>
         {published && type === "umkm" ? (
           <Button variant="outline" asChild>
             <Link href={`/umkm/${slug}`} target="_blank">

@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input, Textarea } from "@/components/ui/input";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { useTRPC } from "@/lib/trpc/client";
@@ -123,20 +124,18 @@ export function AgreementDialog({
             />
           </Field>
           <Field id="ag-start" label="Tanggal mulai" required error={errors.startDate}>
-            <Input
+            <DatePicker
               id="ag-start"
-              type="date"
               value={v.startDate}
-              onChange={set("startDate")}
+              onChange={(d) => setV((s) => ({ ...s, startDate: d }))}
               aria-invalid={!!errors.startDate}
             />
           </Field>
           <Field id="ag-end" label="Tanggal selesai" required error={errors.endDate}>
-            <Input
+            <DatePicker
               id="ag-end"
-              type="date"
               value={v.endDate}
-              onChange={set("endDate")}
+              onChange={(d) => setV((s) => ({ ...s, endDate: d }))}
               aria-invalid={!!errors.endDate}
             />
           </Field>

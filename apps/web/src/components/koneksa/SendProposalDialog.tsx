@@ -16,7 +16,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { COLLAB_TYPES, COLLAB_TYPE_LABEL, type CollabType } from "@/lib/domain";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { useTRPC } from "@/lib/trpc/client";
@@ -122,32 +124,27 @@ export function SendProposalDialog({
               label="Terkait kebutuhan"
               hint="Opsional. Menghubungkan proposal ke kebutuhan yang dipublikasikan."
             >
-              <NativeSelect
+              <Select
                 id="p-need"
                 value={needId}
-                onChange={(e) => onNeedChange(e.target.value)}
-              >
-                <option value="">Tidak terkait kebutuhan tertentu</option>
-                {needs.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {COLLAB_TYPE_LABEL[n.type]} · {n.title}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={onNeedChange}
+                options={[
+                  { value: "", label: "Tidak terkait kebutuhan tertentu" },
+                  ...needs.map((n) => ({
+                    value: n.id,
+                    label: `${COLLAB_TYPE_LABEL[n.type]} · ${n.title}`,
+                  })),
+                ]}
+              />
             </Field>
           ) : null}
           <Field id="p-type" label="Jenis kerja sama" required error={errors.type}>
-            <NativeSelect
+            <Select
               id="p-type"
               value={type}
-              onChange={(e) => setType(e.target.value as CollabType)}
-            >
-              {COLLAB_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {COLLAB_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </NativeSelect>
+              onValueChange={(t) => setType(t as CollabType)}
+              options={COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] }))}
+            />
           </Field>
           <Field id="p-title" label="Judul proposal" required error={errors.title}>
             <Input
@@ -219,12 +216,7 @@ export function SendProposalDialog({
               />
             </Field>
             <Field id="p-start" label="Target mulai" error={errors.targetStart}>
-              <Input
-                id="p-start"
-                type="date"
-                value={targetStart}
-                onChange={(e) => setTargetStart(e.target.value)}
-              />
+              <DatePicker id="p-start" clearable value={targetStart} onChange={setTargetStart} />
             </Field>
           </fieldset>
           <Field

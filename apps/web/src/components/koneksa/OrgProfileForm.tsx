@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { Field } from "@/components/koneksa/Field";
 import { ImageInput } from "@/components/koneksa/ImageInput";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {
   CATEGORIES,
   COLLAB_TYPES,
@@ -138,14 +139,14 @@ export function OrgProfileForm({
       </Field>
       {type === "mitra" ? (
         <Field id="org-kind" label="Jenis organisasi" required error={errors.partnerKind}>
-          <NativeSelect id="org-kind" value={v.partnerKind} onChange={set("partnerKind")}>
-            <option value="">Pilih jenis</option>
-            {PARTNER_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {PARTNER_KIND_LABEL[k]}
-              </option>
-            ))}
-          </NativeSelect>
+          <Select
+            id="org-kind"
+            value={v.partnerKind}
+            onValueChange={(k) => setV((s) => ({ ...s, partnerKind: k }))}
+            placeholder="Pilih jenis"
+            aria-invalid={!!errors.partnerKind}
+            options={PARTNER_KINDS.map((k) => ({ value: k, label: PARTNER_KIND_LABEL[k] }))}
+          />
         </Field>
       ) : null}
       <Field
@@ -154,19 +155,14 @@ export function OrgProfileForm({
         required
         error={errors.category}
       >
-        <NativeSelect
+        <Select
           id="org-category"
           value={v.category}
-          onChange={set("category")}
+          onValueChange={(c) => setV((s) => ({ ...s, category: c }))}
+          placeholder="Pilih kategori"
           aria-invalid={!!errors.category}
-        >
-          <option value="">Pilih kategori</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </NativeSelect>
+          options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+        />
       </Field>
       <Field id="org-city" label="Kota / kabupaten" required error={errors.city}>
         <Input

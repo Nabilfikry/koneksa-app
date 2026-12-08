@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
+  ChevronRight,
   FileText,
   Handshake,
   Store,
@@ -102,8 +103,9 @@ export function PemdaDashboard() {
         <StatCard
           tone="info"
           icon={BadgeCheck}
-          label="UMKM terverifikasi"
-          value={d ? d.orgs.umkmVerified : "–"}
+          label="Terverifikasi"
+          value={d ? d.orgs.umkmVerified + d.orgs.mitraVerified : "–"}
+          hint={d ? `${d.orgs.umkmVerified} UMKM · ${d.orgs.mitraVerified} Mitra` : undefined}
         />
         <StatCard
           tone="secondary"
@@ -210,15 +212,19 @@ export function PemdaDashboard() {
             {q.isLoading ? (
               <Skeleton className="h-44 rounded-xl" />
             ) : d?.accounts.latest.length ? (
-              <ul className="flex flex-col divide-y divide-hairline">
+              <ul className="-mx-3 flex flex-col divide-y divide-hairline">
                 {d.accounts.latest.map((a) => (
                   <li key={a.userId}>
                     <Link
                       href={`/pemda/pelaku-usaha/${a.userId}`}
-                      className="flex items-center gap-3 rounded-md py-2.5 transition hover:text-primary focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none"
+                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2.5 transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:bg-accent/70 hover:shadow-sm focus-visible:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-primary/25 focus-visible:outline-none active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ink">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-2 left-0 w-0.5 origin-center scale-y-0 rounded-full bg-primary transition-transform duration-200 ease-out group-hover:scale-y-100 group-focus-visible:scale-y-100"
+                      />
+                      <span className="min-w-0 flex-1 transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0">
+                        <span className="block truncate text-sm font-semibold text-ink transition-colors group-hover:text-primary">
                           {a.orgName ?? a.name}
                         </span>
                         <span className="text-xs text-ink-subtle">
@@ -229,6 +235,10 @@ export function PemdaDashboard() {
                       <StatusBadge tone={ACCOUNT_STAGE_TONE[a.stage]}>
                         {ACCOUNT_STAGE_LABEL[a.stage]}
                       </StatusBadge>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="-ml-1 size-4 shrink-0 text-primary opacity-0 transition-[opacity,transform] duration-200 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                      />
                     </Link>
                   </li>
                 ))}

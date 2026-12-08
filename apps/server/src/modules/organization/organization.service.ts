@@ -776,11 +776,14 @@ export class OrganizationService {
     if (input.partnerKind) {
       conds.push(eq(organizations.partnerKind, input.partnerKind as never));
     }
-    return this.db
-      .select(publicOrgColumns)
-      .from(organizations)
-      .where(and(...conds))
-      .orderBy(asc(organizations.name));
+    return (
+      this.db
+        .select(publicOrgColumns)
+        .from(organizations)
+        .where(and(...conds))
+        // Mitra terverifikasi Pemda tampil lebih dulu, sama seperti direktori UMKM.
+        .orderBy(sql`${organizations.verifiedAt} is null`, asc(organizations.name))
+    );
   }
 
   /** Dipakai proposal: tujuan harus organisasi terpublikasi dengan tipe berlawanan. */
@@ -807,9 +810,10 @@ export class OrganizationService {
         .groupBy(organizations.category)
         .orderBy(desc(count())),
       this.db
-        .select({ n: count() })
+        .select({ type: organizations.type, n: count() })
         .from(organizations)
-        .where(and(eq(organizations.type, "umkm"), isNotNull(organizations.verifiedAt))),
+        .where(isNotNull(organizations.verifiedAt))
+        .groupBy(organizations.type),
     ]);
     const sum = (type: OrgType, status?: string) =>
       byType
@@ -820,7 +824,8 @@ export class OrganizationService {
       umkmPublished: sum("umkm", "published"),
       mitraTotal: sum("mitra"),
       mitraPublished: sum("mitra", "published"),
-      umkmVerified: Number(verified[0]?.n ?? 0),
+      umkmVerified: Number(verified.find((r) => r.type === "umkm")?.n ?? 0),
+      mitraVerified: Number(verified.find((r) => r.type === "mitra")?.n ?? 0),
       umkmByCategory: byCategory.map((r) => ({ category: r.category, count: Number(r.n) })),
     };
   }

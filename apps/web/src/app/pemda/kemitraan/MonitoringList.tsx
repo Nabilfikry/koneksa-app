@@ -8,7 +8,9 @@ import { EmptyState } from "@/components/koneksa/EmptyState";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { PartnershipRow } from "@/components/koneksa/PartnershipRow";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   COLLAB_TYPES,
@@ -85,41 +87,37 @@ export function MonitoringList() {
               className="pl-10"
             />
           </div>
-          <NativeSelect
+          <Select
             aria-label="Status"
             value={status ?? ""}
-            onChange={(e) => set("status", e.target.value || null)}
-          >
-            <option value="">Semua status</option>
-            {PARTNERSHIP_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {partnershipLabel(s)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
+            onValueChange={(v) => set("status", v || null)}
+            options={[
+              { value: "", label: "Semua status" },
+              ...PARTNERSHIP_STATUSES.map((s) => ({ value: s, label: partnershipLabel(s) })),
+            ]}
+          />
+          <Select
             aria-label="Jenis"
             value={type ?? ""}
-            onChange={(e) => set("type", e.target.value || null)}
-          >
-            <option value="">Semua jenis</option>
-            {COLLAB_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {COLLAB_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </NativeSelect>
-          <Input
-            type="date"
-            aria-label="Dibuat sejak"
-            value={from}
-            onChange={(e) => set("from", e.target.value || null)}
+            onValueChange={(v) => set("type", v || null)}
+            options={[
+              { value: "", label: "Semua jenis" },
+              ...COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] })),
+            ]}
           />
-          <Input
-            type="date"
+          <DatePicker
+            aria-label="Dibuat sejak"
+            placeholder="Dibuat sejak"
+            clearable
+            value={from}
+            onChange={(v) => set("from", v || null)}
+          />
+          <DatePicker
             aria-label="Dibuat sampai"
+            placeholder="Dibuat sampai"
+            clearable
             value={to}
-            onChange={(e) => set("to", e.target.value || null)}
+            onChange={(v) => set("to", v || null)}
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">

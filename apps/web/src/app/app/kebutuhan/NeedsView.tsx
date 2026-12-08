@@ -18,7 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COLLAB_TYPES, COLLAB_TYPE_LABEL, type CollabType } from "@/lib/domain";
 import { errorMessage, fieldErrors } from "@/lib/errors";
@@ -100,17 +102,12 @@ function NeedDialog({
           }}
         >
           <Field id="n-type" label="Jenis kerja sama" required error={errors.type}>
-            <NativeSelect
+            <Select
               id="n-type"
               value={v.type}
-              onChange={(e) => setV({ ...v, type: e.target.value as CollabType })}
-            >
-              {COLLAB_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {COLLAB_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </NativeSelect>
+              onValueChange={(t) => setV({ ...v, type: t as CollabType })}
+              options={COLLAB_TYPES.map((t) => ({ value: t, label: COLLAB_TYPE_LABEL[t] }))}
+            />
           </Field>
           <Field id="n-title" label="Judul" required error={errors.title}>
             <Input
@@ -175,11 +172,11 @@ function NeedDialog({
               />
             </Field>
             <Field id="n-deadline" label="Batas waktu" error={errors.deadline}>
-              <Input
+              <DatePicker
                 id="n-deadline"
-                type="date"
+                clearable
                 value={v.deadline}
-                onChange={(e) => setV({ ...v, deadline: e.target.value })}
+                onChange={(d) => setV({ ...v, deadline: d })}
               />
             </Field>
           </fieldset>

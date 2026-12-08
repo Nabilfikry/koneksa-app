@@ -25,33 +25,4 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   );
 }
 
-/** Select native: nyaman di mobile (picker bawaan OS) dan tetap bertema. */
-function NativeSelect({ className, children, ...props }: React.ComponentProps<"select">) {
-  return (
-    <div className="relative">
-      <select
-        data-slot="select"
-        className={cn(fieldBase, "h-11 appearance-none py-2 pr-10", className)}
-        {...props}
-      >
-        {children}
-      </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-subtle"
-      >
-        <path
-          d="M5 7.5 10 12.5 15 7.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
-  );
-}
-
-export { Input, Textarea, NativeSelect };
+export { Input, Textarea };

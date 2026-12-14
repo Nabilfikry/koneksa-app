@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CheckCircle2, Circle, ExternalLink, Globe, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/errors";
 import { formatDateId } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
+import { useHydratedQuery } from "@/lib/hydration";
 
 /** FR-04.2: pemilik mengatur publikasi profil; syarat ditampilkan sebagai checklist. */
 export function PublishCard({
@@ -30,7 +31,7 @@ export function PublishCard({
 }) {
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const products = useQuery({
+  const products = useHydratedQuery({
     ...trpc.product.list.queryOptions({ status: "active" }),
     enabled: type === "umkm",
   });

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, FileSignature, Handshake, X, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { PageHeader, type PageHeaderTone } from "@/components/koneksa/PageHeader";
@@ -13,6 +12,7 @@ import { PARTNERSHIP_STATUSES, partnershipLabel, type PartnershipStatus } from "
 import { useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
+import { useHydratedQuery } from "@/lib/hydration";
 
 type View = {
   title: string;
@@ -74,7 +74,7 @@ export function PartnershipsView() {
   const active: readonly PartnershipStatus[] = status ? [status] : (view?.statuses ?? []);
   const tone: PageHeaderTone = view?.tone ?? "primary";
 
-  const all = useQuery(trpc.partnership.list.queryOptions());
+  const all = useHydratedQuery(trpc.partnership.list.queryOptions());
   const rows = (all.data ?? []).filter((p) => !active.length || active.includes(p.status));
   const count = (s: PartnershipStatus) => (all.data ?? []).filter((p) => p.status === s).length;
 

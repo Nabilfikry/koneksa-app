@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { OrgProfileForm } from "@/components/koneksa/OrgProfileForm";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,12 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMe, useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
 import { PublishCard } from "./PublishCard";
+import { useHydratedQuery } from "@/lib/hydration";
 
 export function ProfileView() {
   const trpc = useTRPC();
   const me = useMe();
   const isUmkm = useMyOrg().type === "umkm";
-  const q = useQuery(trpc.organization.mine.queryOptions());
+  const q = useHydratedQuery(trpc.organization.mine.queryOptions());
   const org = q.data;
   const label = isUmkm ? "Profil Usaha" : "Profil Organisasi";
 

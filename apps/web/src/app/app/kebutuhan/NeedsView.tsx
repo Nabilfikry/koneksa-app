@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Lock, LockOpen, Pencil, Plus, Target } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/koneksa/EmptyState";
@@ -26,6 +26,7 @@ import { COLLAB_TYPES, COLLAB_TYPE_LABEL, type CollabType } from "@/lib/domain";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { formatDateId } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 type Need = {
   id: string;
@@ -202,7 +203,7 @@ function NeedDialog({
 export function NeedsView() {
   const trpc = useTRPC();
   const qc = useQueryClient();
-  const list = useQuery(trpc.need.list.queryOptions());
+  const list = useHydratedQuery(trpc.need.list.queryOptions());
   const [editing, setEditing] = useState<Need | null>(null);
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);

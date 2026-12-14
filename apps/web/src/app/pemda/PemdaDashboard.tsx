@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRight,
@@ -39,12 +38,16 @@ import {
 } from "@/lib/domain";
 import { formatRupiahCompact, monthLabel, timeAgo } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 /** FR-19: ringkasan agregat. Isi proposal tidak pernah ditampilkan, hanya hitungan. */
 export function PemdaDashboard() {
   const trpc = useTRPC();
   // Disegarkan berkala: akun baru & aktivitas UMKM/Mitra langsung terlihat di sini.
-  const q = useQuery({ ...trpc.monitoring.summary.queryOptions(), refetchInterval: 20_000 });
+  const q = useHydratedQuery({
+    ...trpc.monitoring.summary.queryOptions(),
+    refetchInterval: 20_000,
+  });
   const d = q.data;
 
   const count = (s: string) => d?.partnerships.byStatus.find((x) => x.status === s)?.count ?? 0;

@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData } from "@tanstack/react-query";
 import { ListChecks, Search, X } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { PageHeader } from "@/components/koneksa/PageHeader";
@@ -22,6 +22,7 @@ import {
   type PartnershipStatus,
 } from "@/lib/domain";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 /** FR-29.1: daftar kemitraan dengan filter pihak, jenis, status, dan periode (read-only). */
 export function MonitoringList() {
@@ -41,7 +42,7 @@ export function MonitoringList() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
 
-  const list = useQuery({
+  const list = useHydratedQuery({
     ...trpc.monitoring.partnerships.queryOptions({
       q: dq || undefined,
       status,

@@ -21,8 +21,10 @@
     "check": "tsc --noEmit",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
-    "test": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log bun test dist/test/*.test.js",
-    "test:arch": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log bun test dist/test/arch-*.test.js",
+    "test": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log S3_BUCKET= bun test dist/test/*.test.js",
+    "test:arch": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log S3_BUCKET= bun test dist/test/arch-*.test.js",
+    "test:db": "tsc -p tsconfig.build.json && NODE_ENV=development bun test --timeout 30000 ./dist/test/live/database.test.js",
+    "test:storage": "tsc -p tsconfig.build.json && bun test --timeout 30000 ./dist/test/live/storage.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsc -p tsconfig.build.json && bun dist/src/db/seed.run.js"

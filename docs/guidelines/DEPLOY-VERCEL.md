@@ -48,10 +48,10 @@ Konfigurasi ada di [`vercel.json`](../../vercel.json):
    baru, karena build Vercel tidak menjalankan migrasi. Pakai URL **langsung** (bukan pooler):
 
    ```powershell
-   $env:DATABASE_URL="<url-neon-langsung>"; bun run --cwd apps/server db:migrate
+   $env:DATABASE_URL="<url-neon-langsung>"; bun run db:migrate
    ```
 
-   Untuk data demo: `bun run --cwd apps/server db:seed` dengan env yang sama.
+   Untuk data demo: `bun run db:seed` dengan env yang sama.
 6. **Deploy**, lalu cek `https://<domain>/api/health` (harus `database.connected: true`) dan
    login dengan akun demo.
 
@@ -70,6 +70,9 @@ Region function ditetapkan `sin1` (Singapura) di `vercel.json`, sama dengan Neon
   `MAIL_FROM` di Environment Variables. Tanpa itu dipakai mode `log`: email tidak terkirim dan
   pengguna baru tidak bisa publikasi atau kirim proposal. Akun seed sudah terverifikasi.
   Gmail membatasi jumlah email harian; untuk pemakaian besar gunakan penyedia email khusus.
+- **Gambar unggahan**: isi `S3_BUCKET`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, dan
+  `AWS_SECRET_ACCESS_KEY` agar disimpan di object storage. Tanpa `S3_BUCKET`, gambar disimpan di
+  PostgreSQL. Setelah dipakai, jangan mengosongkan atau mengganti bucket: gambar lama tetap dibaca dari sana.
 - **Vercel Services masih Beta.** Dukungan NestJS + adapter Fastify dengan entrypoint ESM hasil
   build belum dijelaskan eksplisit di dokumentasi Vercel. Jika service `api` gagal di-deploy,
   alternatifnya `runtime: "container"` (Dockerfile) atau menjalankan NestJS di dalam Route

@@ -17,9 +17,10 @@ import postgres from "postgres";
 import superjson from "superjson";
 import { createNestApp } from "../src/app.bootstrap.js";
 import { DbService } from "../src/db/db.service.js";
-import { users } from "../src/db/schema/index.js";
+import { mediaFiles, users } from "../src/db/schema/index.js";
 import { MailService } from "../src/modules/mail/mail.service.js";
 import type { AppRouter } from "../src/contract.js";
+import { png } from "./support/png.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "";
 const isLocalTestDb =
@@ -484,5 +485,40 @@ describe("Integrasi alur inti KONEKSA (PostgreSQL)", { skip: !isLocalTestDb }, (
       hidden.items.some((o) => o.id === umkmOrg.id),
       false
     );
+  });
+
+  it("membersihkan gambar unggahan lama yang tidak dipakai, bukan yang dipakai atau baru", async () => {
+    const umkm = await userWithCookie("gambar@koneksa.test", "umkm");
+    const db = app.get(DbService).db;
+    const upload = async (size: number) =>
+      (await umkm.media.upload.mutate({ data: png(size, size).toString("base64") })).url;
+    const status = async (url: string) => (await fetch(`${baseUrl}${url}`)).status;
+    const saveLogo = (logoUrl: string) =>
+      umkm.organization.upsertProfile.mutate({
+        name: "Uji Gambar",
+        category: "Kuliner",
+        city: "Bandung",
+        description: "Profil untuk menguji pembersihan gambar.",
+        logoUrl,
+      });
+
+    const oldLogo = await upload(32);
+    const photo = await upload(33);
+    const newLogo = await upload(34);
+    await saveLogo(oldLogo);
+    await umkm.product.create.mutate({
+      name: "Produk Foto",
+      priceIdr: 1000,
+      unit: "pcs",
+      imageUrl: photo,
+    });
+    await db.update(mediaFiles).set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+    const draft = await upload(35);
+
+    await saveLogo(newLogo);
+    assert.equal(await status(oldLogo), 404);
+    assert.equal(await status(photo), 200);
+    assert.equal(await status(newLogo), 200);
+    assert.equal(await status(draft), 200);
   });
 });

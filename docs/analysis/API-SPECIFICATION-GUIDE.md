@@ -138,7 +138,7 @@ Periksa implementasi aktual di `apps/server/src/`. Untuk skema data dan invarian
 | `monitoring.remind` | pemda | Pengingat ke kedua pihak, maks. 1 per 24 jam per kemitraan; status tidak berubah |
 | `monitoring.setAccountStatus` | admin | Nonaktifkan/aktifkan akun UMKM/Mitra; menonaktifkan mencabut semua sesinya |
 | `notification.list/unreadCount/markRead` | protected | Notifikasi milik user login |
-| `media.upload` | protected | Gambar JPEG/PNG/WebP maks. 1,5 MB, divalidasi biner; disajikan di `/api/uploads/<id>` |
+| `media.upload` | protected | Gambar JPEG/PNG/WebP maks. 1,5 MB, divalidasi biner; disajikan di `/api/uploads/<id>`; `SERVICE_UNAVAILABLE` bila object storage gagal |
 | `dev.outbox` | protected, non-produksi | Email mode dev milik user login; `NOT_FOUND` di produksi atau saat SMTP aktif |
 
 Guard `pemda` berarti role `pemda` atau `admin`.

@@ -28,7 +28,7 @@ Dokumen ini mencatat **skema yang sudah dikodekan** untuk MVP KONEKSA Core
 | `partnership_results` | partnership | `summary`, `realization`, `declared_value_idr` (deklaratif) | `partnership_id` unique |
 | `audit_logs` | audit | `actor_id`, `actor_role`, `actor_org_id`, `module`, `action`, `entity`, `entity_id`, `meta jsonb` | append-only; ditulis dalam transaksi mutasinya |
 | `notifications` | notification | `user_id`, `kind`, `title`, `body`, `link`, `read_at` | satu baris per penerima; indeks `(user_id, created_at)` dan `(user_id, read_at)`; ditulis dalam transaksi peristiwanya |
-| `media_files` | media | `owner_user_id`, `mime`, `width`, `height`, `size_bytes`, `sha256`, `data bytea` | gambar unggahan disimpan di PostgreSQL; indeks `(owner_user_id, sha256)` |
+| `media_files` | media | `owner_user_id`, `mime`, `width`, `height`, `size_bytes`, `sha256`, `storage_key?`, `data bytea?` | isi gambar di object storage (`storage_key`) atau di `data` bila `S3_BUCKET` kosong dan untuk unggahan lama; `CHECK` tepat satu terisi; indeks `(owner_user_id, sha256)` |
 
 ## 3. Integritas data
 

@@ -28,24 +28,24 @@ Legenda: **✔** selesai · **◐** sebagian (lihat catatan) · **—** ditunda 
 | FR | Nama | Status | Catatan implementasi |
 |---|---|---|---|
 | FR-01.1 | Registrasi, login, verifikasi email | ✔ | Registrasi publik hanya `umkm`/`mitra` (hook server). Token verifikasi 24 jam, kirim ulang dibatasi 3/menit. Login diizinkan sebelum verifikasi; **publikasi profil & proposal mensyaratkan email terverifikasi**. |
-| FR-01.2 | Logout & sesi multi-device | ✔ | Sesi independen per perangkat; halaman Pengaturan Akun menampilkan & mencabut sesi. Akun `disabled`/soft-delete ditolak di server. |
+| FR-01.2 | Logout & sesi multi-device | ✔ | Sesi independen per perangkat; halaman Pengaturan Akun menampilkan & mencabut sesi. Akun `disabled`/soft-delete ditolak di server (berlaku paling lambat 5 menit karena cache cookie sesi). |
 | FR-02.1 | Profil akun | ✔ | Ubah nama; hook `user.update.before` membuang `role`, `accountStatus`, `email`, dsb. |
 | FR-02.2 | Ganti & pulihkan password | ✔ | Ganti password butuh password lama + cabut sesi lain; reset 1 jam, sekali pakai, mencabut semua sesi. |
 | FR-04.1 | Profil usaha UMKM | ✔ | Satu akun satu organisasi (`organizations.owner_user_id` unique). Halaman `/onboarding` wajib sebelum fitur lain. |
-| FR-04.2 | Kebutuhan & publikasi profil | ✔ | Draft ↔ published oleh pemilik; syarat: email terverifikasi, deskripsi ≥ 20 karakter, ≥ 1 produk aktif. Kontak & alamat tidak pernah tampil publik. |
-| FR-05.1 / 05.2 | Produk (versi ringan) | ◐ | Nama, harga, satuan, deskripsi, URL foto, arsip/aktifkan. **Varian, stok, dan transaksi ditunda** (POS bukan pembeda). |
+| FR-04.2 | Kebutuhan & publikasi profil | ✔ | Draft ↔ published oleh pemilik; syarat: email terverifikasi, deskripsi ≥ 20 karakter, dan khusus UMKM ≥ 1 produk aktif. Kontak & alamat tidak pernah tampil publik. |
+| FR-05.1 / 05.2 | Produk (versi ringan) | ◐ | Nama, harga, satuan, deskripsi, foto (unggah atau URL `https`), data niaga opsional (minimal order, harga grosir, netto, masa simpan, lead time), arsip/aktifkan. **Varian, stok, dan transaksi ditunda** (POS bukan pembeda). |
 | FR-10.1 / 10.2 | Direktori publik + cari/filter | ✔ | Hanya `published` + akun pemilik aktif. Filter nama, kategori, kota, jenis kebutuhan, terverifikasi. Filter di URL (SSR). |
 | FR-11.1 / 11.2 | Detail profil publik UMKM | ✔ | Kolom publik eksplisit; badge verifikasi administratif; tombol "Kirim proposal" untuk Mitra terpublikasi di `/app/cari/[slug]`; halaman publik mengantar Mitra ke sana. |
-| FR-12.1 / 12.2 | Proposal dua arah | ✔ | Pasangan wajib UMKM↔Mitra; satu `pending` per pasangan+kebutuhan (unique index parsial). Hanya penerima merespons; pengirim bisa menarik. Accept membuat kemitraan `drafting` **dalam transaksi yang sama**. |
+| FR-12.1 / 12.2 | Proposal dua arah | ✔ | Pasangan wajib UMKM↔Mitra, keduanya terpublikasi; rincian opsional (wilayah, volume, skema harga, durasi, target mulai). Satu `pending` per pasangan+kebutuhan (unique index parsial). Hanya penerima merespons; pengirim bisa menarik. Accept membuat kemitraan `drafting` **dalam transaksi yang sama**. |
 | FR-16.1 / 16.2 | Profil Mitra + jenis dukungan | ✔ | `partner_kind` + `support_types[]`; UMKM mencari Mitra berdasarkan dukungan di `/app/mitra`. |
 | FR-17.1 / 17.2 | Riwayat & status kemitraan dua pihak | ✔ | State machine tertulis (`partnership.state.ts`), `SELECT … FOR UPDATE`, audit dalam transaksi. |
-| FR-23.1 / 23.2 | Publikasi kebutuhan + cari peluang | ✔ | Jenis dari daftar tetap (`distribusi`, `reseller`, `private_label`, `pendanaan`, `pendampingan`, `lainnya`). |
+| FR-23.1 / 23.2 | Publikasi kebutuhan + cari peluang | ✔ | Jenis dari daftar tetap (`distribusi`, `reseller`, `private_label`, `pendanaan`, `pendampingan`, `lainnya`); rincian opsional volume, wilayah, anggaran, tenggat. |
 | FR-24.1 / 24.2 | Kesepakatan & persetujuan | ✔ | Kesepakatan **berversi**; mengajukan versi = menyetujuinya; versi baru membatalkan persetujuan lama. `ongoing` hanya jika dua organisasi menyetujui versi terkini. |
 | FR-25.1 / 25.2 | Progres & riwayat | ✔ | Judul, keterangan, persen; hanya saat `ongoing`; memperbarui `last_activity_at`. Pemda melihat read-only. Lampiran ditunda. |
 | FR-30.1 | Pencatatan hasil | ✔ | Ringkasan, realisasi, nilai deklaratif; peminta tidak bisa mengonfirmasi sendiri; pihak lain bisa menolak (kembali `ongoing`). |
 | FR-19.1 / 19.2 | Dashboard Pemda | ✔ | UMKM per kategori & verifikasi, proposal per status, kemitraan per status/jenis, tren 6 bulan, **kemitraan macet > 14 hari**. Tanpa isi proposal. |
 | FR-29.1 / 29.2 | Daftar & detail monitoring | ✔ | Filter pihak, jenis, status, periode, macet. Detail read-only di area `/pemda` terpisah. |
-| FR-32.1 | Audit trail otomatis | ◐ | `audit_logs` append-only ditulis untuk perubahan profil, proposal, dan seluruh status kemitraan. UI penelusuran (FR-32.2) ditunda. |
+| FR-32.1 | Audit trail otomatis | ◐ | `audit_logs` append-only ditulis untuk status akun, profil, publikasi, verifikasi, proposal, seluruh status kemitraan, dan pengingat Pemda. Produk dan kebutuhan tidak diaudit. UI penelusuran (FR-32.2) ditunda. |
 | F21 | Verifikasi administratif (versi ringan) | ◐ | Pemda/Admin memverifikasi atau mencabut verifikasi profil terpublikasi di `/pemda/pelaku-usaha/[id]` (`monitoring.setVerified`); tercatat di audit dan diberitahukan ke pemilik. Alur pengajuan oleh UMKM belum ada. |
 | — | Integrasi lintas role | ✔ | Tabel `notifications` (modul `notification`): setiap peristiwa domain memberi tahu pihak terkait dalam transaksi yang sama. Akun baru, onboarding, publikasi, dan tonggak kemitraan memberi tahu Pemda/Admin; proposal, kesepakatan, progres, penyelesaian, verifikasi, dan pengingat memberi tahu UMKM/Mitra. Lonceng di semua area. |
 | FR-29 (perluasan) | Monitoring pelaku usaha | ✔ | `/pemda/pelaku-usaha`: semua akun UMKM/Mitra sejak registrasi (tahap: baru mendaftar → profil draf → terpublikasi → terverifikasi), corong pendaftaran & pendaftar terbaru di dashboard. Pengingat Pemda ke kedua pihak kemitraan (maks. 1/24 jam, tidak mengubah status). Admin dapat menonaktifkan/mengaktifkan akun UMKM/Mitra. |
@@ -59,7 +59,8 @@ Legenda: **✔** selesai · **◐** sebagian (lihat catatan) · **—** ditunda 
 | F21 (pengajuan verifikasi oleh UMKM) | Keputusan verifikasi oleh Pemda sudah ada; formulir pengajuan & dokumen pendukung belum. |
 | F22 (indikator performa publik) | Butuh data penjualan (F07) terlebih dulu. |
 | F18, F28 (solusi digital, mediasi) | Fitur turunan. |
-| F03, F20, F31, FR-32.2 (manajemen user, CSV Pemda, superadmin, UI audit) | Untuk demo cukup akun contoh per role (seed). |
+| F03, F31 (manajemen user, superadmin) | Baru sebagian: Admin dapat menonaktifkan/mengaktifkan akun UMKM/Mitra. Pembuatan akun Pemda dan wajib ganti password belum ada; untuk demo cukup akun seed. |
+| F20, FR-32.2 (CSV Pemda, UI audit) | Tidak menguatkan pembeda untuk demo. |
 
 ## 3. Aturan bisnis kemitraan (ringkas)
 
@@ -93,4 +94,5 @@ Perpindahan yang tidak tergambar ditolak (`CONFLICT`). Diuji di
 | `/app/proposal`, `/app/proposal/[id]` | UMKM, Mitra | Kotak masuk/keluar & detail |
 | `/app/kemitraan`, `/app/kemitraan/[id]` | UMKM, Mitra | Tab Kesepakatan, Progres, Hasil, Riwayat |
 | `/pemda`, `/pemda/kemitraan`, `/pemda/kemitraan/[id]`, `/pemda/akun` | Pemda, Admin | Monitoring; kemitraan read-only + kirim pengingat |
+| `/pemda/direktori`, `/pemda/direktori/[slug]` | Pemda, Admin | Direktori & detail UMKM terpublikasi di dalam area Pemda (read-only) |
 | `/pemda/pelaku-usaha`, `/pemda/pelaku-usaha/[id]` | Pemda, Admin | Semua akun UMKM/Mitra sejak registrasi, verifikasi; Admin: nonaktifkan akun |

@@ -1,21 +1,23 @@
+import { Logger } from "@nestjs/common";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
-import { assertAuthenticated, assertRole, type Role, type SessionUser } from "../auth/roles.js";
-import type { organizations } from "../db/schema/index.js";
-import { TransitionError } from "../modules/partnership/partnership.state.js";
+import { env } from "../config/env.js";
+import type { ActiveOrg } from "../shared/active-org.js";
+import { TransitionError } from "../shared/errors.js";
+import { assertAuthenticated, assertRole, type Role, type SessionUser } from "../shared/roles.js";
 
-export type OrgRow = typeof organizations.$inferSelect;
+const logger = new Logger("tRPC");
 
 export interface TrpcContext {
   user: SessionUser | null;
   sessionId: string | null;
   headers: Headers;
   /** Memuat organisasi milik user login (lazy, sekali per request). */
-  loadOrg: () => Promise<OrgRow | null>;
+  loadOrg: () => Promise<ActiveOrg | null>;
 }
 
-export const t = initTRPC.context<TrpcContext>().create({
+const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
     // Detail database/stack tidak pernah dikirim ke client.
@@ -56,15 +58,13 @@ const mapDomainErrors = t.middleware(async ({ next }) => {
   return res;
 });
 
-/** Procedure di atas ambang ini dicatat ke log agar bottleneck terlihat tanpa APM. */
-const SLOW_PROCEDURE_MS = Number(process.env.TRPC_SLOW_MS ?? 300);
-
+/** Procedure di atas `TRPC_SLOW_MS` dicatat ke log agar bottleneck terlihat tanpa APM. */
 const timing = t.middleware(async ({ path, type, next }) => {
   const start = performance.now();
   const res = await next();
   const ms = performance.now() - start;
-  if (ms >= SLOW_PROCEDURE_MS && process.env.NODE_ENV !== "test") {
-    console.warn(`[trpc] lambat: ${type} ${path} ${ms.toFixed(0)}ms`);
+  if (ms >= env.TRPC_SLOW_MS && env.NODE_ENV !== "test") {
+    logger.warn(`lambat: ${type} ${path} ${ms.toFixed(0)}ms`);
   }
   return res;
 });
@@ -114,3 +114,16 @@ export const umkmProcedure = orgProcedure.use(({ ctx, next }) => {
 });
 
 export const pemdaProcedure = roleProcedure(["pemda", "admin"]);
+
+/** Aktor audit dari konteks; varian `org` dipakai procedure yang bertindak atas nama organisasi. */
+export const actorOf = (ctx: { user: SessionUser }) => ({
+  userId: ctx.user.id,
+  role: ctx.user.role,
+  orgId: null,
+});
+
+export const orgActorOf = (ctx: { user: SessionUser; org: ActiveOrg }) => ({
+  userId: ctx.user.id,
+  role: ctx.user.role,
+  orgId: ctx.org.id,
+});

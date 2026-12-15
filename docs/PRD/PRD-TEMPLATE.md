@@ -45,6 +45,6 @@ real-time validation atau target performa numerik tanpa kebutuhan yang disetujui
 |---|---|---|---|---|
 | Isi FR terkait | Isi implementasi terkait | Isi bila ada | Isi bukti aktual | Belum / sebagian / terverifikasi |
 
-Test API/integrasi (`node --test`) untuk tRPC/HTTP/DB, unit test untuk logika murni. Ikuti
+Test API/integrasi (`bun test`) untuk tRPC/HTTP/DB, unit test untuk logika murni. Ikuti
 [panduan testing](../guidelines/AGENT-UNIT-TESTING.md).
 Catat perintah, exit code/hasil, keterbatasan dan keputusan terbuka pada handoff.

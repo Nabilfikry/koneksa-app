@@ -1,24 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { TRPCClientError } from "@trpc/client";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { UmkmProfileView } from "@/components/koneksa/UmkmProfileView";
+import { loadUmkmProfile } from "@/modules/organization/server";
+import { UmkmProfileView } from "@/modules/organization/UmkmProfileView";
 import { getMe } from "@/lib/session";
-import { createServerTrpcClient } from "@/lib/trpc/server";
 
 export const dynamic = "force-dynamic";
-
-async function load(slug: string) {
-  const trpc = await createServerTrpcClient();
-  try {
-    return await trpc.directory.bySlug.query({ slug });
-  } catch (err) {
-    if (err instanceof TRPCClientError && err.data?.code === "NOT_FOUND") notFound();
-    throw err;
-  }
-}
 
 export async function generateMetadata({
   params,
@@ -27,8 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const trpc = await createServerTrpcClient();
-    const org = await trpc.directory.bySlug.query({ slug });
+    const org = await loadUmkmProfile(slug);
     return { title: org.name, description: org.description.slice(0, 160) };
   } catch {
     return { title: "Profil UMKM" };
@@ -37,7 +24,7 @@ export async function generateMetadata({
 
 export default async function UmkmDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [org, me] = await Promise.all([load(slug), getMe()]);
+  const [org, me] = await Promise.all([loadUmkmProfile(slug), getMe()]);
   // Proposal hanya dikirim dari panel Mitra; halaman publik cukup mengantar ke sana.
   const panelHref = `/app/cari/${org.slug}`;
 

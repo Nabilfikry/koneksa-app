@@ -1,5 +1,5 @@
 import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { users } from "./auth.js";
+import { users } from "./account.js";
 
 /** Pemilik: modul audit. Append-only (FR-32.1): tidak ada procedure update/delete. */
 export const auditLogs = pgTable(

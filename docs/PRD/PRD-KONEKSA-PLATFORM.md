@@ -180,4 +180,4 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 
 ## 6. Lingkungan Teknologi
 
-Implementasi memakai **Next.js (App Router) + React + TypeScript** (frontend), **NestJS + Fastify + Node.js** (backend), **tRPC + TanStack Query** (komunikasi API type-safe), **PostgreSQL + Drizzle ORM** (data), **Better Auth** dengan **RBAC + ownership di sisi server** (keamanan, `NFR-01`, `NFR-02`), **Tailwind CSS v4 + shadcn/ui** (UI, `NFR-06`, `NFR-10`), serta **Docker** di **VPS** dengan HTTPS (`NFR-09`). Daftar lengkap dan status integrasi ada di [CURRENT-STACK.md](../tech-stack/CURRENT-STACK.md).
+Implementasi memakai **Next.js (App Router) + React + TypeScript** (frontend), **NestJS + Fastify + Node.js** (backend), **tRPC + TanStack Query** (komunikasi API type-safe), **PostgreSQL + Drizzle ORM** (data), **Better Auth** dengan **RBAC + ownership di sisi server** (keamanan, `NFR-01`, `NFR-02`), **Tailwind CSS v4 + shadcn/ui** (UI, `NFR-06`, `NFR-10`), serta **Vercel Services** + **Neon PostgreSQL** dengan HTTPS (`NFR-09`). Daftar lengkap dan status integrasi ada di [CURRENT-STACK.md](../tech-stack/CURRENT-STACK.md).

@@ -7,7 +7,7 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 
 > **Wajib bagi Seluruh AI Agent di Semua Device Developer**:
 > 1. **Periksa Contoh Sebelum Koding**: Sebelum mengimplementasikan halaman atau komponen UI di `apps/web/src/`, buka dokumen ini dan pelajari berkas blueprint terkait.
-> 2. **Keseragaman Visual Antar-Developer**: Seluruh antarmuka mengacu pada pola *Modern Bento Dashboard*, `DashboardShell`, palet MaterialM (biru `#00A1FF` + pastel), dan *progressive disclosure* yang sama, serta desain Figma.
+> 2. **Keseragaman Visual Antar-Developer**: Seluruh antarmuka mengacu pada pola *Modern Bento Dashboard*, `AppShell`, palet MaterialM (biru `#00A1FF` + pastel), dan *progressive disclosure* yang sama, serta desain Figma.
 > 3. **Mindset Pragmatis & Minimal Diff (`ponytail`)**: Gunakan kembali komponen yang sudah ada di `apps/web/src/components/` terlebih dahulu. Jangan menambah pustaka atau lapisan abstraksi yang tidak perlu.
 
 ---
@@ -26,7 +26,7 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 | `<Transition>` | `motion/react` (`<motion.div>`) atau transisi CSS Tailwind |
 | Inertia `useForm` / `router.visit` | `useMutation` (tRPC + TanStack Query) / `useRouter().push()` |
 | `usePage().props` | Props dari Server Component (`createServerTrpcClient`) atau `useQuery` |
-| Primitif `Components/ui/sidebar/*.vue` | `apps/web/src/components/layouts/DashboardShell.tsx` |
+| Primitif `Components/ui/sidebar/*.vue` | `apps/web/src/modules/shell/AppShell.tsx` |
 | Breeze `PrimaryButton`, `TextInput`, `InputLabel` | `Button`, `Input`, `Label` shadcn/ui (`@/components/ui/*`) |
 | Grafik batang manual (div) | **Recharts** (`ResponsiveContainer`, `BarChart`) |
 | Tabel manual | **TanStack Table** (`@tanstack/react-table`) + `Table` shadcn/ui |
@@ -45,19 +45,19 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 ### 2.2 Komponen
 | Berkas Contoh | Target | Fungsi & Cakupan |
 | :--- | :--- | :--- |
-| [`examples/Components/ui/sidebar/`](examples/Components/ui/sidebar/) | `apps/web/src/components/layouts/DashboardShell.tsx` | Sidebar composable: collapse ke ikon (`Ctrl/Cmd+B`), drawer mobile, header pencarian `/`, panduan `?`, dropdown profil. |
+| [`examples/Components/ui/sidebar/`](examples/Components/ui/sidebar/) | `apps/web/src/modules/shell/AppShell.tsx` | Sidebar yang dapat diciutkan ke ikon, drawer mobile, dropdown profil. Pintasan `Ctrl/Cmd+B`, pencarian `/`, dan panduan `?` dari contoh tidak diimplementasikan. |
 | [`examples/Components/KoneksaLogo.vue`](examples/Components/KoneksaLogo.vue) | `apps/web/src/components/koneksa/Logo.tsx` | Logo SVG biru primer; prop `showWordmark` untuk sidebar terlipat. |
-| [`examples/Components/StatCard.vue`](examples/Components/StatCard.vue) | `apps/web/src/components/StatCard.tsx` | Kartu KPI bento (`rounded-2xl border-hairline bg-white p-5 shadow-xs`) di atas `Card` shadcn/ui. |
-| [`examples/Components/StatusBadge.vue`](examples/Components/StatusBadge.vue) | `apps/web/src/components/StatusBadge.tsx` | Pill semantik dengan titik untuk `neutral`, `primary`, `secondary`, `success`, `warning`, `danger`, `info`. |
-| [`examples/Components/EvaluationHeaderBar.vue`](examples/Components/EvaluationHeaderBar.vue) | `apps/web/src/components/EvaluationHeaderBar.tsx` | Top switcher bar khusus mode pratinjau/evaluasi lintas role. |
+| [`examples/Components/StatCard.vue`](examples/Components/StatCard.vue) | `apps/web/src/components/koneksa/StatCard.tsx` | Kartu KPI pastel (`bg-light*`) dengan ikon bulat; prop `href` membuatnya dapat diklik. |
+| [`examples/Components/StatusBadge.vue`](examples/Components/StatusBadge.vue) | `apps/web/src/components/koneksa/StatusBadge.tsx` | Pill semantik dengan titik untuk `neutral`, `primary`, `secondary`, `success`, `warning`, `error`, `info`. |
+| [`examples/Components/EvaluationHeaderBar.vue`](examples/Components/EvaluationHeaderBar.vue) | (tidak dibuat) | Top switcher bar khusus mode pratinjau/evaluasi lintas role. |
 | [`PrimaryButton.vue`](examples/Components/PrimaryButton.vue), [`SecondaryButton.vue`](examples/Components/SecondaryButton.vue), [`TextInput.vue`](examples/Components/TextInput.vue), [`InputLabel.vue`](examples/Components/InputLabel.vue) | `Button`, `Input`, `Label` shadcn/ui | Tersedia di `apps/web/src/components/ui/`. |
 
 ### 2.3 Layout & Halaman
 | Berkas Contoh | Target | Cakupan Kebutuhan (FR) & Pola UI/UX |
 | :--- | :--- | :--- |
-| [`examples/Layouts/GuestLayout.vue`](examples/Layouts/GuestLayout.vue) | `apps/web/src/components/layouts/AuthLayout.tsx` | Layout autentikasi. |
-| [`examples/Layouts/EvaluationPanelLayout.vue`](examples/Layouts/EvaluationPanelLayout.vue) | `apps/web/src/components/koneksa/AppShell.tsx` | Shell dashboard MaterialM (sidebar, drawer & navigasi bawah mobile). |
-| [`examples/Pages/Landing/Index.vue`](examples/Pages/Landing/Index.vue) | `apps/web/src/app/(public)/page.tsx` | Landing publik & status koneksi tRPC. |
+| [`examples/Layouts/GuestLayout.vue`](examples/Layouts/GuestLayout.vue) | `apps/web/src/app/(auth)/layout.tsx` | Layout autentikasi. |
+| [`examples/Layouts/EvaluationPanelLayout.vue`](examples/Layouts/EvaluationPanelLayout.vue) | `apps/web/src/modules/shell/AppShell.tsx` | Shell dashboard MaterialM (sidebar, drawer & navigasi bawah mobile). |
+| [`examples/Pages/Landing/Index.vue`](examples/Pages/Landing/Index.vue) | `apps/web/src/app/(public)/page.tsx` + `apps/web/src/modules/landing/LandingPage.tsx` | Landing publik dengan statistik dari `monitoring.publicStats`. |
 | [`examples/Pages/Auth/Login.vue`](examples/Pages/Auth/Login.vue) & [`Register.vue`](examples/Pages/Auth/Register.vue) | `apps/web/src/app/(auth)/login/page.tsx` & `register/page.tsx` | Masuk & daftar akun (Better Auth) untuk UMKM / Mitra (`FR-01.1`, `FR-01.2`). |
 | [`examples/Pages/Evaluasi/UmkmPanel.vue`](examples/Pages/Evaluasi/UmkmPanel.vue) | `apps/web/src/app/app/` (organisasi UMKM) | Panel UMKM (`FR-04`–`FR-09`, `FR-22`–`FR-23`). |
 | [`examples/Pages/Evaluasi/MitraPanel.vue`](examples/Pages/Evaluasi/MitraPanel.vue) | `apps/web/src/app/app/` (organisasi Mitra) | Panel Mitra Industri (`FR-10`–`FR-12`, `FR-16`–`FR-18`, `FR-24`–`FR-30`). |
@@ -71,7 +71,7 @@ Dokumen ini memetakan **contoh UI** di direktori [`docs/design-system/examples/`
 1. **Jangan Mengubah Contoh Tanpa Permintaan**: Berkas di `examples/` adalah referensi; terapkan polanya pada komponen/halaman di `apps/web/src/`.
 2. **Aktifkan Token Saat Fitur UI Dimulai**: Token sudah dipetakan ke `@theme inline` dan variabel shadcn/ui di `apps/web/src/app/globals.css`.
 3. **Pertahankan Progressive Disclosure & IxD Ramah Awam**:
-   - Tampilan awal kartu dan tabel tetap minimalis (maksimal 4 KPI di baris atas, 4–5 kolom tabel utama).
+   - Tampilan awal kartu dan tabel tetap minimalis (4 KPI di baris atas, 6 di dashboard Pemda, 4–5 kolom tabel utama).
    - Gunakan tombol `Rincian ▾` / `Tutup ▴` atau `Dialog` untuk informasi sekunder.
    - Pertahankan istilah Bahasa Indonesia yang ramah pengguna awam.
 4. **Data dari Server**: Gunakan tRPC (`createServerTrpcClient` di Server Component atau `useTRPC` + TanStack Query di Client Component); jangan menaruh data mock statis di halaman produksi setelah fitur terhubung ke backend.

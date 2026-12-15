@@ -1,11 +1,25 @@
 import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
-import type { AccountStage, OrgType } from "../../shared/domain.js";
 import { TtlCache } from "../../shared/ttl-cache.js";
-import { AuditService } from "../audit/audit.service.js";
-import { NotificationService } from "../notification/notification.service.js";
-import { OrganizationService } from "../organization/organization.service.js";
-import { PartnershipService } from "../partnership/partnership.service.js";
-import { ProposalService } from "../proposal/proposal.service.js";
+import {
+  AccountService,
+  type BusinessAccountFilter,
+  type OrganizationCorrelation,
+} from "../account/index.js";
+import { AuditService, type AuditActor } from "../audit/index.js";
+import { NotificationService } from "../notification/index.js";
+import {
+  DirectoryService,
+  NeedService,
+  OrganizationService,
+  ProductService,
+} from "../organization/index.js";
+import {
+  PartnershipQueryService,
+  PartnershipService,
+  type PartnershipFilter,
+} from "../partnership/index.js";
+import { ProposalService } from "../proposal/index.js";
+import type { VerifyInput } from "./monitoring.schema.js";
 
 /**
  * Agregat monitoring boleh tertinggal paling lama 10 detik (read-only). Cache juga dibuang
@@ -24,9 +38,14 @@ export class MonitoringService implements OnModuleDestroy {
   private readonly unsubscribe: () => void;
 
   constructor(
+    @Inject(AccountService) private readonly accounts: AccountService,
     @Inject(OrganizationService) private readonly orgs: OrganizationService,
+    @Inject(ProductService) private readonly products: ProductService,
+    @Inject(NeedService) private readonly needs: NeedService,
+    @Inject(DirectoryService) private readonly directory: DirectoryService,
     @Inject(ProposalService) private readonly proposals: ProposalService,
-    @Inject(PartnershipService) private readonly partnerships: PartnershipService,
+    @Inject(PartnershipQueryService) private readonly partnerships: PartnershipQueryService,
+    @Inject(PartnershipService) private readonly partnershipCommands: PartnershipService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(NotificationService) notifications: NotificationService
   ) {
@@ -37,11 +56,19 @@ export class MonitoringService implements OnModuleDestroy {
     this.unsubscribe();
   }
 
+  /** Fragmen SQL milik modul organization untuk filter & agregat di modul account. */
+  private get correlation(): OrganizationCorrelation {
+    return {
+      stage: (accountId) => this.orgs.stageSql(accountId),
+      nameMatches: (accountId, q) => this.orgs.nameMatchesSql(accountId, q),
+    };
+  }
+
   summary() {
     return this.cache.get("summary", async () => {
       const [orgs, accounts, proposals, partnerships, stalled] = await Promise.all([
         this.orgs.countsForMonitoring(),
-        this.orgs.accountFunnel(),
+        this.accountFunnel(),
         this.proposals.monitoringCounts(),
         this.partnerships.monitoringSummary(),
         this.partnerships.stalled(6),
@@ -50,47 +77,100 @@ export class MonitoringService implements OnModuleDestroy {
     });
   }
 
-  /** Daftar pelaku usaha (tanpa cache: akun baru harus langsung terlihat). */
-  async accounts(input: { role?: OrgType; stage?: AccountStage; q?: string }) {
-    const res = await this.orgs.accountsForMonitoring(input);
-    const counts = await this.partnerships.countsByOrgs(
-      res.items.map((i) => i.org?.id).filter((x): x is string => !!x)
-    );
+  private async accountFunnel() {
+    const funnel = await this.accounts.businessFunnel(this.correlation.stage);
+    const orgs = await this.orgs.summariesByOwner(funnel.latest.map((a) => a.userId));
     return {
-      ...res,
-      items: res.items.map((i) => ({
-        ...i,
-        partnerships: (i.org && counts.get(i.org.id)) || { total: 0, active: 0, completed: 0 },
-      })),
+      ...funnel,
+      latest: funnel.latest.map((a) => {
+        const org = orgs.get(a.userId);
+        return { ...a, stage: this.orgs.stageOf(org), orgName: org?.name ?? null };
+      }),
+    };
+  }
+
+  partnershipList(filter: PartnershipFilter) {
+    return this.partnerships.monitoringList(filter);
+  }
+
+  /** Daftar pelaku usaha (tanpa cache: akun baru harus langsung terlihat). */
+  async accountList(filter: BusinessAccountFilter) {
+    const { items, stages } = await this.accounts.searchBusiness(filter, this.correlation);
+    const orgs = await this.orgs.summariesByOwner(items.map((i) => i.userId));
+    const counts = await this.partnerships.countsByOrgs([...orgs.values()].map((o) => o.id));
+    return {
+      stages,
+      items: items.map((i) => {
+        const org = orgs.get(i.userId) ?? null;
+        return {
+          ...i,
+          stage: this.orgs.stageOf(org),
+          org,
+          partnerships: (org && counts.get(org.id)) || { total: 0, active: 0, completed: 0 },
+        };
+      }),
     };
   }
 
   /** Detail satu pelaku usaha: profil, produk, kebutuhan, hitungan proposal, kemitraan, riwayat. */
-  async account(userId: string) {
-    const detail = await this.orgs.accountDetail(userId);
-    const orgId = detail.org?.id;
-    const [partnerships, proposals, timeline] = await Promise.all([
-      orgId ? this.partnerships.listForOrg(orgId) : Promise.resolve([]),
-      orgId ? this.proposals.countsForOrg(orgId) : Promise.resolve([]),
-      Promise.all([
-        orgId ? this.audit.listForEntities("organization", [orgId]) : Promise.resolve([]),
-        this.audit.listForEntities("user", [userId]),
-      ]).then(([a, b]) =>
-        [...a, ...b].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
-      ),
+  async accountDetail(userId: string) {
+    const [account, org] = await Promise.all([
+      this.accounts.findBusiness(userId),
+      this.orgs.findByOwner(userId).then((o) => o ?? null),
     ]);
-    return { ...detail, partnerships, proposals, timeline };
+    const userTimeline = this.audit.listForEntities("user", [userId]);
+    const base = { ...account, stage: this.orgs.stageOf(org), org };
+    if (!org) {
+      return {
+        ...base,
+        products: [],
+        needs: [],
+        partnerships: [],
+        proposals: [],
+        timeline: await userTimeline,
+      };
+    }
+    const [products, needs, partnerships, proposals, orgEvents, userEvents] = await Promise.all([
+      this.products.listForReview(org.id),
+      this.needs.list(org.id),
+      this.partnerships.listForOrg(org.id),
+      this.proposals.countsForOrg(org.id),
+      this.audit.listForEntities("organization", [org.id]),
+      userTimeline,
+    ]);
+    const timeline = [...orgEvents, ...userEvents].sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+    );
+    return { ...base, products, needs, partnerships, proposals, timeline };
   }
 
-  invalidate() {
+  /** F21: keputusan tetap milik modul organization; cache agregat dibuang setelahnya. */
+  async setVerified(actor: AuditActor, input: VerifyInput) {
+    const res = await this.orgs.setVerified(
+      actor,
+      input.orgId,
+      input.verified,
+      input.note || undefined
+    );
     this.cache.clear();
+    return res;
+  }
+
+  async setAccountStatus(actor: AuditActor, userId: string, status: "enabled" | "disabled") {
+    const res = await this.accounts.setStatus(actor, userId, status);
+    this.cache.clear();
+    return res;
+  }
+
+  remind(actor: AuditActor, partnershipId: string, message: string) {
+    return this.partnershipCommands.sendReminder(actor, partnershipId, message);
   }
 
   /** Statistik ringkas halaman landing; dihitung dari data, bukan angka tetap. */
   publicStats() {
     return this.cache.get("public", async () => {
       const [orgs, partnerships] = await Promise.all([
-        this.orgs.publicCounts(),
+        this.directory.publicCounts(),
         this.partnerships.publicCounts(),
       ]);
       return { umkm: orgs.umkm, mitra: orgs.mitra, ...partnerships };

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AppShell } from "@/components/koneksa/AppShell";
+import { AppShell } from "@/modules/shell/AppShell";
 import { MeProvider } from "@/lib/me";
 import { requireRole } from "@/lib/session";
 

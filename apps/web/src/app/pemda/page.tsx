@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PemdaDashboard } from "./PemdaDashboard";
+import { PemdaDashboard } from "@/modules/monitoring/PemdaDashboard";
 
 export const metadata: Metadata = { title: "Monitoring Pemda" };
 

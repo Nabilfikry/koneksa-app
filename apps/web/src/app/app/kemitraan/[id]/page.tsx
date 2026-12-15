@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PartnershipDetail } from "@/components/koneksa/partnership/PartnershipDetail";
+import { PartnershipDetail } from "@/modules/partnership/PartnershipDetail";
 
 export const metadata: Metadata = { title: "Detail kemitraan" };
 

@@ -2,7 +2,9 @@
 
 Ruang lingkup: **FR-01–FR-32 (32 Kelompok Fitur / 64 Functional Requirements)** sesuai Proposal PPL terbaru (revisi 13 November 2026) dan backlog Jira (`KSA`), menggunakan PostgreSQL, Drizzle ORM, dan Better Auth (backend NestJS + Fastify + tRPC).
 
-Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Repo saat ini dibangun ulang di atas stack baru, sehingga **belum ada skema Drizzle maupun migrasi**; tabel baseline **FR-01–FR-21** dan perluasan **FR-22–FR-32** diwujudkan bertahap melalui skema Drizzle di `apps/server/src/db/schema/` dan migrasi SQL di `apps/server/drizzle/`. Setelah migrasi masuk ke `dev`, perubahan berikutnya mengikuti prinsip *minimum additive schema* (migrasi baru tanpa mengubah migrasi lama). Selalu periksa skema, migrasi, kode, dan test untuk memastikan status implementasi aktual.
+> **Status implementasi:** dokumen ini adalah **target** 64 FR. Skema yang sudah dikodekan (16 tabel untuk KONEKSA Core) dan perbedaannya dengan rancangan ini ada di [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md). Yang paling sering tertukar: `businesses` dan `partner_profiles` menjadi `organizations`; `collaboration_proposals` dipecah menjadi `proposals`, `partnerships`, dan tabel turunannya; sesi login boleh lebih dari satu per akun; `role` memakai `input: true` yang dibatasi hook server ke `umkm`/`mitra`; `avatar_path` belum dibuat; dan `must_change_password` belum ditegakkan.
+
+Dokumen ini adalah acuan rancangan data kanonis proyek KONEKSA. Tabel baseline **FR-01–FR-21** dan perluasan **FR-22–FR-32** diwujudkan bertahap melalui skema Drizzle di `apps/server/src/db/schema/` dan migrasi SQL di `apps/server/drizzle/`. Setelah migrasi masuk ke `dev`, perubahan berikutnya mengikuti prinsip *minimum additive schema* (migrasi baru tanpa mengubah migrasi lama). Selalu periksa skema, migrasi, kode, dan test untuk memastikan status implementasi aktual.
 
 ---
 

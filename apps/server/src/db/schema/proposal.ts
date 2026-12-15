@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { COLLAB_TYPES, PROPOSAL_STATUSES } from "../../shared/domain.js";
-import { users } from "./auth.js";
+import { users } from "./account.js";
 import { businessNeeds, organizations } from "./organization.js";
 
 /** Pemilik: modul proposal. */

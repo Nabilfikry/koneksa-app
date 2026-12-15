@@ -1,4 +1,4 @@
-import { RegisterForm } from "./RegisterForm";
+import { RegisterForm } from "@/modules/auth/RegisterForm";
 
 export default async function RegisterPage({
   searchParams,

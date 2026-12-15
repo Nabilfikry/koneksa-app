@@ -11,6 +11,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z.string().min(1).default("postgres://postgres:postgres@localhost:5432/koneksa"),
+  /** Diutamakan dari DATABASE_URL bila ada (pengujian). */
+  TEST_DATABASE_URL: optionalText,
   DATABASE_URL_UNPOOLED: z.string().optional(),
   BETTER_AUTH_SECRET: z.string().min(32).default("koneksa-dev-secret-key-at-least-32-chars-long"),
   BETTER_AUTH_URL: z.string().url().default("http://localhost:4000"),
@@ -26,6 +28,10 @@ const envSchema = z.object({
   SMTP_PASS: optionalText,
   /** Pengirim, mis. `KONEKSA <akun@gmail.com>`; default memakai SMTP_USER. */
   MAIL_FROM: optionalText,
+  /** Diisi otomatis oleh Vercel; menandai lingkungan serverless. */
+  VERCEL: optionalText,
+  /** Procedure tRPC yang lebih lambat dari ini (ms) dicatat ke log. */
+  TRPC_SLOW_MS: z.coerce.number().int().positive().default(300),
   AWS_ENDPOINT_URL_S3: z.string().optional(),
   AWS_REGION: z.string().default("ap-southeast-1"),
   AWS_ACCESS_KEY_ID: z.string().optional(),

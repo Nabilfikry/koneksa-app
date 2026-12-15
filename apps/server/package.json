@@ -22,6 +22,7 @@
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
     "test": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log bun test dist/test/*.test.js",
+    "test:arch": "tsc -p tsconfig.build.json && MAIL_TRANSPORT=log bun test dist/test/arch-*.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsc -p tsconfig.build.json && bun dist/src/db/seed.run.js"

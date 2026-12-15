@@ -2,6 +2,13 @@
 
 Tanggal: 1 Desember 2026 · Branch: `feat/perf-navigasi-cache`
 
+> Laporan ini mencatat keadaan pada tanggal di atas. Yang berubah sesudahnya:
+> - Cache agregat monitoring kini 10 detik (bukan 30) dan dikosongkan saat ada peristiwa domain.
+> - `usePrefetchDetail` dipecah menjadi `usePrefetchPartnership` dan `usePrefetchProposal` di `modules/<fitur>/queries.ts`; `intentProps` tetap di `lib/query-cache.ts`.
+> - Prefetch Pemda juga mengambil daftar pelaku usaha. Notifikasi baru, yang dicek tiap 15 detik, ikut menyegarkan data proposal, kemitraan, dan monitoring.
+> - Halaman direktori dan detail UMKM di dalam area login tetap memuat data di server (filter di URL).
+> - Masalah CRLF di Windows diatasi lewat `.gitattributes`.
+
 ## 1. Masalah
 
 Perpindahan antar halaman di area login (`/app`, `/pemda`) terasa berat: setelah link diklik,

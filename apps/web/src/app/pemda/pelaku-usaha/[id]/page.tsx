@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountDetail } from "./AccountDetail";
+import { AccountDetail } from "@/modules/monitoring/AccountDetail";
 
 export const metadata: Metadata = { title: "Detail pelaku usaha" };
 

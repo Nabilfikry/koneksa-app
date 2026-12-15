@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { OrgDashboard } from "./OrgDashboard";
+import { OrgDashboard } from "@/modules/dashboard/OrgDashboard";
 
 export const metadata: Metadata = { title: "Dashboard" };
 

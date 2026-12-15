@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { needInput, productInput } from "../src/modules/organization/organization.schema.js";
-import { sendProposalInput } from "../src/modules/proposal/proposal.service.js";
+import { sendProposalInput } from "../src/modules/proposal/proposal.schema.js";
 
 const base = { name: "Keripik Tempe", priceIdr: 18000, unit: "bungkus", description: "" };
 

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { DbService, type DbExecutor } from "../../db/db.service.js";
-import { notifications, users } from "../../db/schema/index.js";
+import { notifications } from "../../db/schema/notification.js";
 import type { NotificationKind } from "../../shared/domain.js";
+import { AccountService } from "../account/index.js";
 
 export interface NotificationInput {
   kind: NotificationKind;
@@ -22,7 +23,10 @@ type Listener = (kind: NotificationKind) => void;
 export class NotificationService {
   private readonly listeners = new Set<Listener>();
 
-  constructor(@Inject(DbService) private readonly dbService: DbService) {}
+  constructor(
+    @Inject(DbService) private readonly dbService: DbService,
+    @Inject(AccountService) private readonly accounts: AccountService
+  ) {}
 
   private get db() {
     return this.dbService.db;
@@ -38,10 +42,11 @@ export class NotificationService {
     for (const fn of this.listeners) fn(kind);
   }
 
-  async toUsers(tx: DbExecutor, userIds: readonly string[], n: NotificationInput) {
+  /** `tx` = transaksi peristiwa domain; `null` hanya untuk peristiwa di luar transaksi. */
+  async toUsers(tx: DbExecutor | null, userIds: readonly string[], n: NotificationInput) {
     const ids = [...new Set(userIds.filter(Boolean))];
     if (ids.length === 0) return;
-    await tx.insert(notifications).values(
+    await (tx ?? this.db).insert(notifications).values(
       ids.map((userId) => ({
         userId,
         kind: n.kind,
@@ -54,22 +59,8 @@ export class NotificationService {
   }
 
   /** Semua akun Pemda & Admin yang aktif (fan-out; jumlahnya kecil). */
-  async toStaff(tx: DbExecutor, n: NotificationInput) {
-    const staff = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(
-        and(
-          inArray(users.role, ["pemda", "admin"]),
-          eq(users.accountStatus, "enabled"),
-          isNull(users.deletedAt)
-        )
-      );
-    await this.toUsers(
-      tx,
-      staff.map((s) => s.id),
-      n
-    );
+  async toStaff(tx: DbExecutor | null, n: NotificationInput) {
+    await this.toUsers(tx, await this.accounts.activeStaffIds(tx ?? this.db), n);
   }
 
   list(userId: string, limit = 20) {

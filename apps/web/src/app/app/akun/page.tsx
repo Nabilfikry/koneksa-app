@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AccountSettings } from "@/components/koneksa/AccountSettings";
+import { AccountSettings } from "@/modules/auth/AccountSettings";
 
 export const metadata: Metadata = { title: "Pengaturan akun" };
 

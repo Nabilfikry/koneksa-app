@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileView } from "./ProfileView";
+import { ProfileView } from "@/modules/organization/ProfileView";
 
 export const metadata: Metadata = { title: "Profil organisasi" };
 

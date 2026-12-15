@@ -1,0 +1,6 @@
+# Seragamkan akhir baris agar Prettier lulus di Windows (core.autocrlf) maupun CI Linux.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary

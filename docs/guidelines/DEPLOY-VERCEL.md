@@ -10,6 +10,7 @@ sehingga cookie sesi Better Auth berlaku tanpa konfigurasi lintas domain.
 browser ──► https://<domain>
              ├─ /trpc/*      ─► service "api"  (NestJS, apps/server)
              ├─ /api/auth/*  ─► service "api"
+             ├─ /api/uploads/* ► service "api"  (gambar unggahan)
              ├─ /api/health  ─► service "api"
              └─ /*           ─► service "web"  (Next.js, apps/web)
 
@@ -19,12 +20,13 @@ web (SSR, getMe di layout) ──binding BACKEND_INTERNAL_URL──► api   (ja
 Konfigurasi ada di [`vercel.json`](../../vercel.json):
 
 - Service `api` memakai framework `nestjs` dengan entrypoint `src/main.ts` (`apps/server`). Route NestJS tetap
-  `/trpc`, `/api/auth/*`, dan `/api/health`; Vercel meneruskan path asli tanpa mengubahnya.
+  `/trpc`, `/api/auth/*`, `/api/uploads/*`, dan `/api/health`; Vercel meneruskan path asli tanpa mengubahnya.
 - Service `web` membangun `apps/server` terlebih dahulu karena mengimpor tipe `AppRouter`.
 - `BACKEND_INTERNAL_URL` **disuntikkan oleh binding**; jangan diisi manual di Vercel.
   Binding hanya tersedia saat runtime function (bukan saat build atau di middleware
   `src/proxy.ts`). Semua pemakaiannya melalui `src/lib/backend-url.ts`.
-- Route Handler proxy di web (`/trpc`, `/api/auth`) hanya dipakai saat development lokal.
+- Route Handler proxy di web (`/trpc`, `/api/auth`, `/api/health`) dan `rewrites` `/api/uploads` di
+  `next.config.ts` hanya dipakai saat development lokal.
 
 ## Langkah setup
 
@@ -60,7 +62,7 @@ Region function ditetapkan `sin1` (Singapura) di `vercel.json`, sama dengan Neon
 
 - Pool PostgreSQL per instance dibatasi `max: 3` saat `VERCEL` aktif, dan prepared statement
   dimatikan untuk URL pooler (PgBouncer mode transaksi). Lihat `apps/server/src/db/db.service.ts`.
-- Cache in-memory (agregat monitoring 30 detik, rate limit Better Auth) berlaku per instance.
+- Cache in-memory (agregat monitoring 10 detik, rate limit Better Auth) berlaku per instance.
 
 ## Keterbatasan yang diketahui
 

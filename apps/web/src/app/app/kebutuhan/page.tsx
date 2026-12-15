@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OrgTypeGate } from "@/lib/me";
-import { NeedsView } from "./NeedsView";
+import { NeedsView } from "@/modules/organization/NeedsView";
 
 export const metadata: Metadata = { title: "Kebutuhan kerja sama" };
 

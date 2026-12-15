@@ -2,7 +2,7 @@
 
 Stack: **Next.js (App Router) + React + TypeScript** (`apps/web`) · **NestJS + Fastify + Node.js** (`apps/server`) ·
 **tRPC + TanStack Query** · **PostgreSQL + Drizzle ORM** · **Better Auth** · **Tailwind CSS v4 + shadcn/ui** ·
-**Docker** di **VPS**. Rincian dan status integrasi: [CURRENT-STACK.md](tech-stack/CURRENT-STACK.md).
+**Vercel Services** + **Neon**. Rincian dan status integrasi: [CURRENT-STACK.md](tech-stack/CURRENT-STACK.md).
 
 Setiap developer & AI coding agent wajib mematuhi **alur kerja 3-tahap**:
 1. **Pragmatisme**: Terapkan prinsip `ponytail` (solusi paling sederhana, anti-overengineering, minimalkan diff) dan cek [stack aktif](tech-stack/CURRENT-STACK.md) sebelum memakai paket apa pun.

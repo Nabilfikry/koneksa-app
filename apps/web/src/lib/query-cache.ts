@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "server/contract";
+import { useHydrated } from "@/lib/hydration";
 import { useTRPC } from "@/lib/trpc/client";
 
 type Outputs = inferRouterOutputs<AppRouter>;
@@ -48,6 +49,9 @@ function findById<T>(qc: QueryClient, keys: QueryKey[], id: string): T | undefin
 export function usePartnershipSummary(id: string): PartnershipSummary | undefined {
   const trpc = useTRPC();
   const qc = useQueryClient();
+  // Render hydration pertama harus sama dengan SSR (cache server kosong).
+  const hydrated = useHydrated();
+  if (!hydrated) return undefined;
   return findById<PartnershipSummary>(
     qc,
     [
@@ -62,6 +66,8 @@ export function usePartnershipSummary(id: string): PartnershipSummary | undefine
 export function useProposalSummary(id: string): ProposalSummary | undefined {
   const trpc = useTRPC();
   const qc = useQueryClient();
+  const hydrated = useHydrated();
+  if (!hydrated) return undefined;
   return findById<ProposalSummary>(qc, [trpc.proposal.list.queryKey()], id);
 }
 

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -37,6 +36,7 @@ import { useMyOrg } from "@/lib/me";
 import { intentProps, usePrefetchDetail, type ProposalSummary } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
+import { useHydratedQuery } from "@/lib/hydration";
 
 type Box = "inbox" | "outbox" | "all";
 
@@ -54,7 +54,7 @@ export function ProposalsView() {
   const status = PROPOSAL_STATUSES.includes(statusParam as ProposalStatus)
     ? (statusParam as ProposalStatus)
     : undefined;
-  const list = useQuery(trpc.proposal.list.queryOptions({ box, status }));
+  const list = useHydratedQuery(trpc.proposal.list.queryOptions({ box, status }));
 
   const setParam = (k: string, v: string | null) => {
     const sp = new URLSearchParams(params.toString());

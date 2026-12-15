@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   CheckCircle2,
@@ -29,6 +28,7 @@ import { timeAgo } from "@/lib/format";
 import { useMe, useMyOrg } from "@/lib/me";
 import { intentProps, usePrefetchDetail } from "@/lib/query-cache";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 const TASK_META = {
   approve_agreement: {
@@ -58,8 +58,10 @@ export function OrgDashboard() {
   const org = useMyOrg();
   const trpc = useTRPC();
   const prefetch = usePrefetchDetail();
-  const dash = useQuery(trpc.partnership.dashboard.queryOptions());
-  const inbox = useQuery(trpc.proposal.list.queryOptions({ box: "inbox", status: "pending" }));
+  const dash = useHydratedQuery(trpc.partnership.dashboard.queryOptions());
+  const inbox = useHydratedQuery(
+    trpc.proposal.list.queryOptions({ box: "inbox", status: "pending" })
+  );
 
   const by = dash.data?.byStatus;
   const slices: Slice[] = by

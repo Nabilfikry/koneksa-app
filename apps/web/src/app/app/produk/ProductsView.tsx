@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, Package, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/koneksa/ConfirmDialog";
@@ -25,6 +25,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage, fieldErrors } from "@/lib/errors";
 import { formatRupiah } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 type Product = {
   id: string;
@@ -254,7 +255,7 @@ export function ProductsView() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [dialogKey, setDialogKey] = useState(0);
   const [open, setOpen] = useState(false);
-  const list = useQuery(trpc.product.list.queryOptions({ status: tab }));
+  const list = useHydratedQuery(trpc.product.list.queryOptions({ status: tab }));
   // Optimistic: produk langsung pindah dari tab aktif/arsip; dikembalikan bila server menolak.
   // Pengarsipan bisa diurungkan dari toast.
   const listKey = trpc.product.list.queryKey({ status: tab });

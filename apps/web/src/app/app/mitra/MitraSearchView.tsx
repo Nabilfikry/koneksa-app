@@ -2,7 +2,6 @@
 
 import { useDeferredValue, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, Building2, MapPin, Search, Send } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
@@ -22,6 +21,7 @@ import {
 } from "@/lib/domain";
 import { useMyOrg } from "@/lib/me";
 import { useTRPC } from "@/lib/trpc/client";
+import { useHydratedQuery } from "@/lib/hydration";
 
 /** UMKM mencari Mitra berdasarkan jenis dukungan, lalu mengirim proposal (FR-12.1, FR-16.2). */
 export function MitraSearchView() {
@@ -31,14 +31,14 @@ export function MitraSearchView() {
   const [supportType, setSupportType] = useState<CollabType | "">("");
   const [partnerKind, setPartnerKind] = useState<PartnerKind | "">("");
   const dq = useDeferredValue(q.trim());
-  const list = useQuery(
+  const list = useHydratedQuery(
     trpc.directory.mitra.queryOptions({
       q: dq || undefined,
       supportType: supportType || undefined,
       partnerKind: partnerKind || undefined,
     })
   );
-  const needs = useQuery(trpc.need.list.queryOptions());
+  const needs = useHydratedQuery(trpc.need.list.queryOptions());
   const openNeeds = (needs.data ?? []).filter((n) => n.status === "open");
 
   return (

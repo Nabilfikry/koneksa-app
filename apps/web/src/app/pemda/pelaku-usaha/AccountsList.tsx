@@ -3,7 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData } from "@tanstack/react-query";
 import { BadgeCheck, ChevronRight, Handshake, MailWarning, Search, Users, X } from "lucide-react";
 import { EmptyState } from "@/components/koneksa/EmptyState";
 import { OrgAvatar } from "@/components/koneksa/OrgAvatar";
@@ -24,6 +24,7 @@ import {
 import { timeAgo } from "@/lib/format";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
+import { useHydratedQuery } from "@/lib/hydration";
 
 const ROLE_LABEL: Record<OrgType, string> = { umkm: "UMKM", mitra: "Mitra Industri" };
 
@@ -45,13 +46,13 @@ export function AccountsList() {
     ? (params.get("stage") as AccountStage)
     : undefined;
 
-  const list = useQuery({
+  const list = useHydratedQuery({
     ...trpc.monitoring.accounts.queryOptions({ q: dq || undefined, role, stage }),
     placeholderData: keepPreviousData,
     refetchInterval: 20_000,
   });
   // Hitungan tahap tanpa filter tahap, agar chip menunjukkan sebaran keseluruhan.
-  const all = useQuery({
+  const all = useHydratedQuery({
     ...trpc.monitoring.accounts.queryOptions({ q: dq || undefined, role }),
     placeholderData: keepPreviousData,
     enabled: Boolean(stage),

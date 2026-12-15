@@ -21,7 +21,7 @@ Snapshot diperiksa 15 Desember 2026. Konfirmasi lagi sebelum memakai API sebuah 
 | 11 | Data Visualization | Recharts | Grafik responsif pada dashboard Bento |
 | 12 | Advanced Charts | Apache ECharts (opsional) | Hanya jika Recharts tidak memadai |
 | 13 | Data Tables | TanStack Table | `@tanstack/react-table` dengan pola `Table` shadcn/ui. Terpasang, belum dipakai |
-| 14 | Animation | Motion (`motion/react`) | Terpasang, belum dipakai; animasi saat ini memakai transisi CSS Tailwind dan menghormati `prefers-reduced-motion` |
+| 14 | Animation | Motion (`motion/react`) | Dipakai di landing page (`modules/landing/components/`: `Reveal`, `LandingMotion`); layar lain memakai transisi CSS Tailwind. Semuanya menghormati `prefers-reduced-motion` |
 | 15 | Advanced Animation | GSAP (opsional) | Hanya bila Motion & CSS tidak memadai |
 | 16 | Icons | Lucide React | `lucide-react` |
 | 17 | Monorepo | Bun Workspaces | Package manager & orkestrasi script (`bun install`, `bun run ...`) |

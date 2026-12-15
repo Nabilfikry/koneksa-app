@@ -4,11 +4,11 @@
 
 **Yang sudah berjalan (KONEKSA Core):** akun dan verifikasi email, profil dan direktori UMKM, produk dan kebutuhan kerja sama, proposal dua arah, kesepakatan berversi yang disetujui dua pihak, progres, hasil, notifikasi, serta monitoring Pemda. Stok, kasir, laporan penjualan, program pemerintah, undangan VIP, dan mediasi **belum dibangun**. Status per FR: [KONEKSA Core MVP](docs/PRD/KONEKSA-CORE-MVP.md).
 
-## Tim Pengembang (Techcomfest 2027)
+## Tim Pengembang: Nafisasa
 
-- **Hilmiyah Nafisah** — Project Manager
-- **Nabil Fikry Khaidar** — Fullstack Developer
-- **Raissa Athaya Putri** — UI/UX Designer
+- **Hilmiyah Nafisah** - Project Manager
+- **Nabil Fikry Khaidar** - Fullstack Developer
+- **Raissa Athaya Putri** - UI/UX Designer
 
 ---
 
@@ -22,13 +22,14 @@
 | **API Communication** | tRPC + TanStack Query |
 | **Database** | PostgreSQL |
 | **ORM** | Drizzle ORM |
+| **Object Storage** | S3-compatible (Neon Object Storage) untuk gambar unggahan; opsional |
 | **Authentication** | Better Auth |
 | **Authorization** | Server-side RBAC + Ownership |
 | **Styling** | Tailwind CSS v4 |
 | **UI Components** | shadcn/ui (`radix-ui`) |
 | **Charts** | Recharts |
 | **Data Tables** | TanStack Table (terpasang, belum dipakai di layar mana pun) |
-| **Animation** | Transisi CSS Tailwind; Motion (`motion/react`) terpasang, belum dipakai |
+| **Animation** | Transisi CSS Tailwind dan Motion (`motion/react`, dipakai di landing page) |
 | **Icons** | Lucide React |
 | **Testing & Lint** | `bun test`, `tsc`, ESLint, Prettier |
 | **Deployment** | Vercel Services (web + API satu domain), PostgreSQL di Neon |
@@ -126,43 +127,30 @@ Gambar unggahan (logo dan foto produk) disimpan di object storage bila `S3_BUCKE
 
 ---
 
-## Menjalankan Aplikasi
+## Command Penting
 
-Jalankan perintah dari **root folder** repository:
+Jalankan semuanya dari **root folder** repository.
 
-| Kebutuhan | Perintah | Keterangan |
-|---|---|---|
-| **Frontend + Backend** | `bun run dev` | Menjalankan Next.js (:3000) & NestJS (:4000) bersamaan |
-| **Frontend saja** | `bun run dev:web` | Menjalankan Next.js di `http://localhost:3000` |
-| **Backend saja** | `bun run dev:server` | Menjalankan NestJS Fastify di `http://localhost:4000` |
+### Menjalankan aplikasi
 
-Di lokal, Next.js meneruskan `/api/auth/*`, `/trpc/*`, dan `/api/health` lewat Route Handler proxy, serta `/api/uploads/*` lewat `rewrites` di `apps/web/next.config.ts`, ke NestJS agar cookie sesi Better Auth bekerja same-origin. Di Vercel, pengalihan yang sama dilakukan `vercel.json`. Langkah deploy: [Deploy Vercel](docs/guidelines/DEPLOY-VERCEL.md).
+| Perintah | Fungsi |
+|---|---|
+| `bun run dev` | Frontend (`http://localhost:3000`) dan backend (`http://localhost:4000`) bersamaan |
+| `bun run dev:web` | Frontend saja |
+| `bun run dev:server` | Backend saja |
 
----
+### Database
 
-## Quality Gate & Testing
+Semua perintah memakai `DATABASE_URL` di `apps/server/.env`. Periksa dulu tujuannya, terutama bila itu database bersama.
 
-Sebelum membuka Pull Request (PR), jalankan:
+| Perintah | Fungsi |
+|---|---|
+| `bun run db:setup` | Migrate lalu seed; untuk setup pertama |
+| `bun run db:migrate` | Terapkan migrasi yang belum ada. Jalankan setiap kali ada migrasi baru setelah `git pull` |
+| `bun run db:seed` | Isi data demo; dilewati bila tabel `users` sudah berisi |
+| `bun run --cwd apps/server db:generate --name <nama>` | Buat berkas migrasi setelah mengubah `apps/server/src/db/schema/`. Tinjau SQL-nya sebelum commit |
 
-```bash
-bun run verify
-```
-
-Perintah `verify` menjalankan seluruh rantai verifikasi kualitas secara berurutan:
-1. `bun run check`: Compile kontrak server (`apps/server`) dan `tsc --noEmit` pada `apps/web`.
-2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint pada server & web.
-3. `bun run test`: Test server & web via `bun test`, termasuk kepatuhan arsitektur. Test integrasi hanya berjalan bila databasenya lokal. **Awas:** tanpa `TEST_DATABASE_URL`, test memakai `DATABASE_URL`; bila itu menunjuk ke database lokal, isinya dihapus ulang.
-4. `bun run build`: Build production server (`tsc`) dan frontend (`next build`).
-
-Perintah satuan:
-- `bun run check` — Build tipe server & typecheck web
-- `bun run lint` — Prettier check & ESLint
-- `bun run format` — Auto-format source code
-- `bun run build` — Build production server & web
-
-### Command Test
-
-Jalankan dari root repository:
+### Testing
 
 | Perintah | Yang diuji | Kebutuhan | Efek pada data |
 |---|---|---|---|
@@ -176,6 +164,45 @@ Jalankan dari root repository:
 ```powershell
 $env:TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/koneksa_test"; bun run test
 ```
+
+### Kualitas kode
+
+| Perintah | Fungsi |
+|---|---|
+| `bun run verify` | Semua pemeriksaan sebelum membuka PR: check, lint, test, build |
+| `bun run check` | Build tipe server & typecheck web |
+| `bun run lint` | Prettier check & ESLint |
+| `bun run format` | Rapikan format kode otomatis |
+| `bun run build` | Build production server & web |
+
+### Alur yang sering dipakai
+
+- **Setup pertama**: `bun install` → isi `.env` → `bun run db:setup` → `bun run dev`
+- **Setelah `git pull`**: `bun install` → `bun run db:migrate` → `bun run dev`
+- **Setelah mengubah skema**: `db:generate` → tinjau SQL → `bun run db:migrate` → `bun run test:db`
+- **Sebelum membuka PR**: `bun run format` → `bun run verify`
+
+---
+
+## Alur Request
+
+Di lokal, Next.js meneruskan `/api/auth/*`, `/trpc/*`, dan `/api/health` lewat Route Handler proxy, serta `/api/uploads/*` lewat `rewrites` di `apps/web/next.config.ts`, ke NestJS agar cookie sesi Better Auth bekerja same-origin. Di Vercel, pengalihan yang sama dilakukan `vercel.json`. Langkah deploy: [Deploy Vercel](docs/guidelines/DEPLOY-VERCEL.md).
+
+---
+
+## Quality Gate & CI
+
+Sebelum membuka Pull Request (PR), jalankan:
+
+```bash
+bun run verify
+```
+
+Perintah `verify` menjalankan seluruh rantai verifikasi kualitas secara berurutan:
+1. `bun run check`: Compile kontrak server (`apps/server`) dan `tsc --noEmit` pada `apps/web`.
+2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint pada server & web.
+3. `bun run test`: Test server & web via `bun test`, termasuk kepatuhan arsitektur. Test integrasi hanya berjalan bila databasenya lokal. **Awas:** tanpa `TEST_DATABASE_URL`, test memakai `DATABASE_URL`; bila itu menunjuk ke database lokal, isinya dihapus ulang.
+4. `bun run build`: Build production server (`tsc`) dan frontend (`next build`).
 
 `test:db` dan `test:storage` tidak termasuk `bun run verify` karena bergantung pada layanan di `.env`. CI menjalankan `test:arch` sebagai job terpisah (**Kepatuhan Arsitektur**), lalu `test` dan `test:db` terhadap PostgreSQL 17. `test:storage` tidak dijalankan di CI karena membutuhkan kredensial bucket.
 

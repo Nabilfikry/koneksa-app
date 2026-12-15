@@ -3,7 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { TRPCError } from "@trpc/server";
 import { and, count, eq } from "drizzle-orm";
 import { DbService } from "../../db/db.service.js";
-import { mediaFiles } from "../../db/schema/index.js";
+import { mediaFiles } from "../../db/schema/media.js";
 import { ImageValidationError, validateImage } from "./media.validate.js";
 
 /** Batas unggahan per akun agar penyimpanan tidak bisa dipenuhi satu pengguna. */

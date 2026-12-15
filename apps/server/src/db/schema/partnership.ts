@@ -10,7 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { COLLAB_TYPES, PARTNERSHIP_STATUSES } from "../../shared/domain.js";
-import { users } from "./auth.js";
+import { users } from "./account.js";
 import { organizations } from "./organization.js";
 import { proposals } from "./proposal.js";
 

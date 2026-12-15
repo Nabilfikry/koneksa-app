@@ -1,21 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES, COLLAB_TYPES, PARTNER_KINDS } from "../../shared/domain.js";
-
-const text = (min: number, max: number, label: string) =>
-  z
-    .string()
-    .trim()
-    .min(min, `${label} minimal ${min} karakter`)
-    .max(max, `${label} maksimal ${max} karakter`);
-
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .optional()
-    .nullable()
-    .transform((v) => (v ? v : null));
+import { optionalIsoDate, optionalText, requiredText } from "../../shared/validation.js";
 
 /** Gambar dari URL eksternal https atau hasil unggahan sendiri (/api/uploads/<uuid>). */
 const UPLOAD_REF =
@@ -44,11 +29,11 @@ const imageUrl = z
   .transform((v) => (v ? v : null));
 
 export const orgProfileInput = z.object({
-  name: text(3, 100, "Nama"),
+  name: requiredText(3, 100, "Nama"),
   category: z.enum(CATEGORIES, { message: "Pilih kategori" }),
-  city: text(3, 60, "Kota/kabupaten"),
+  city: requiredText(3, 60, "Kota/kabupaten"),
   address: optionalText(200),
-  description: text(20, 1500, "Deskripsi"),
+  description: requiredText(20, 1500, "Deskripsi"),
   contactPhone: optionalText(30),
   logoUrl: imageUrl,
   // UMKM
@@ -63,7 +48,7 @@ export type OrgProfileInput = z.infer<typeof orgProfileInput>;
 
 export const productInput = z
   .object({
-    name: text(3, 100, "Nama produk"),
+    name: requiredText(3, 100, "Nama produk"),
     priceIdr: z.coerce
       .number()
       .int("Harga harus bilangan bulat")
@@ -82,21 +67,18 @@ export const productInput = z
     message: "Harga grosir tidak boleh lebih tinggi dari harga eceran",
     path: ["wholesalePriceIdr"],
   });
+export type ProductInput = z.infer<typeof productInput>;
 
 export const needInput = z.object({
   type: z.enum(COLLAB_TYPES, { message: "Pilih jenis kebutuhan" }),
-  title: text(5, 120, "Judul"),
-  description: text(10, 1500, "Deskripsi"),
+  title: requiredText(5, 120, "Judul"),
+  description: requiredText(10, 1500, "Deskripsi"),
   volume: optionalText(160),
   region: optionalText(120),
   budget: optionalText(120),
-  deadline: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
-    .optional()
-    .nullable()
-    .transform((v) => v || null),
+  deadline: optionalIsoDate,
 });
+export type NeedInput = z.infer<typeof needInput>;
 
 export const directorySearchInput = z.object({
   q: z.string().trim().max(100).optional(),
@@ -114,3 +96,4 @@ export const mitraSearchInput = z.object({
   supportType: z.enum(COLLAB_TYPES).optional(),
   partnerKind: z.enum(PARTNER_KINDS).optional(),
 });
+export type MitraSearchInput = z.infer<typeof mitraSearchInput>;

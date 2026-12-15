@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Building2, Store } from "lucide-react";
 import { Logo } from "@/components/koneksa/Logo";
-import { OrgProfileForm } from "@/components/koneksa/OrgProfileForm";
+import { OrgProfileForm } from "@/modules/organization/OrgProfileForm";
 import { ThemeToggle } from "@/components/koneksa/ThemeToggle";
 import { Card, CardContent } from "@/components/ui/card";
 import { homeFor, requireRole } from "@/lib/session";

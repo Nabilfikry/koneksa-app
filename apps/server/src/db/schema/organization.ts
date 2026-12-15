@@ -1,6 +1,6 @@
 import { date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { COLLAB_TYPES, ORG_TYPES, PARTNER_KINDS } from "../../shared/domain.js";
-import { users } from "./auth.js";
+import { users } from "./account.js";
 
 /** Pemilik: modul organization. UMKM dan Mitra disimpan di satu tabel dengan kolom `type`. */
 export const organizations = pgTable(

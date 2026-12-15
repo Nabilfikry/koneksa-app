@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/koneksa/Logo";
-import { PublicHeader } from "@/components/koneksa/PublicHeader";
+import { PublicHeader } from "@/modules/shell/PublicHeader";
 import { publicFonts } from "@/lib/public-fonts";
 import { getMe, homeFor } from "@/lib/session";
 import { cn } from "@/lib/utils";

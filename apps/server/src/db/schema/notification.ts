@@ -1,6 +1,6 @@
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { NOTIFICATION_KINDS } from "../../shared/domain.js";
-import { users } from "./auth.js";
+import { users } from "./account.js";
 
 /**
  * Pemilik: modul notification. Satu baris per penerima (fan-out saat dibuat) sehingga

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { DbService, type DbExecutor } from "../../db/db.service.js";
-import { auditLogs } from "../../db/schema/index.js";
+import { auditLogs } from "../../db/schema/audit.js";
 
 export interface AuditActor {
   userId: string;

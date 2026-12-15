@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { TRPCClientError } from "@trpc/client";
-import { UmkmProfileView } from "@/components/koneksa/UmkmProfileView";
+import { loadUmkmProfile } from "@/modules/organization/server";
+import { UmkmProfileView } from "@/modules/organization/UmkmProfileView";
 import { OrgTypeGate } from "@/lib/me";
-import { createServerTrpcClient } from "@/lib/trpc/server";
-import { ProposalCta } from "./ProposalCta";
+import { ProposalCta } from "@/modules/proposal/ProposalCta";
 
 export const metadata: Metadata = { title: "Profil UMKM" };
 
@@ -15,11 +13,7 @@ export default async function MitraUmkmDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const trpc = await createServerTrpcClient();
-  const org = await trpc.directory.bySlug.query({ slug }).catch((err: unknown) => {
-    if (err instanceof TRPCClientError && err.data?.code === "NOT_FOUND") notFound();
-    throw err;
-  });
+  const org = await loadUmkmProfile(slug);
   return (
     <OrgTypeGate type="mitra">
       <UmkmProfileView

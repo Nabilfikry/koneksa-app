@@ -2,6 +2,8 @@
 
 > Platform Kolaborasi UMKM dan Mitra Industri dengan Dukungan Pengelolaan Program serta Monitoring Pemerintah Daerah.
 
+**Yang sudah berjalan (KONEKSA Core):** akun dan verifikasi email, profil dan direktori UMKM, produk dan kebutuhan kerja sama, proposal dua arah, kesepakatan berversi yang disetujui dua pihak, progres, hasil, notifikasi, serta monitoring Pemda. Stok, kasir, laporan penjualan, program pemerintah, undangan VIP, dan mediasi **belum dibangun**. Status per FR: [KONEKSA Core MVP](docs/PRD/KONEKSA-CORE-MVP.md).
+
 ## Tim Pengembang (Techcomfest 2027)
 
 - **Hilmiyah Nafisah** — Project Manager
@@ -25,11 +27,11 @@
 | **Styling** | Tailwind CSS v4 |
 | **UI Components** | shadcn/ui (`radix-ui`) |
 | **Charts** | Recharts |
-| **Data Tables** | TanStack Table |
-| **Animation** | Motion (`motion/react`) |
+| **Data Tables** | TanStack Table (terpasang, belum dipakai di layar mana pun) |
+| **Animation** | Transisi CSS Tailwind; Motion (`motion/react`) terpasang, belum dipakai |
 | **Icons** | Lucide React |
-| **Testing & Lint** | `node --test`, `tsc`, ESLint, Prettier |
-| **Deployment** | Docker, VPS |
+| **Testing & Lint** | `bun test`, `tsc`, ESLint, Prettier |
+| **Deployment** | Vercel Services (web + API satu domain), PostgreSQL di Neon |
 
 ---
 
@@ -43,25 +45,30 @@ koneksa-app/
 ├── apps/
 │   ├── server/                  # Backend API (NestJS + Fastify + tRPC + Drizzle + Better Auth)
 │   │   ├── src/
-│   │   │   ├── auth/            # Better Auth service & RBAC/ownership helpers
-│   │   │   ├── config/          # Zod-validated environment configuration
-│   │   │   ├── db/              # DbService & Drizzle schemas
-│   │   │   ├── modules/         # Domain-based NestJS modules (health, ping, etc.)
-│   │   │   ├── trpc/            # tRPC setup, context, procedures, and AppRouter
-│   │   │   ├── app.bootstrap.ts # NestJS + Fastify + Better Auth + tRPC bootstrapper
-│   │   │   ├── app.module.ts    # Root NestJS module
-│   │   │   ├── index.ts         # Type-only AppRouter export for apps/web
-│   │   │   └── main.ts          # Server entrypoint
-│   │   ├── test/                # Backend automated unit & integration tests
-│   │   └── drizzle.config.ts    # Drizzle Kit configuration
+│   │   │   ├── config/          # Environment tervalidasi Zod
+│   │   │   ├── db/              # DbService, skema Drizzle per modul, seed demo
+│   │   │   ├── modules/         # account, audit, auth, health, mail, media, monitoring,
+│   │   │   │                    # notification, organization, partnership, proposal
+│   │   │   ├── shared/          # Konstanta domain, role, error, validasi bersama
+│   │   │   ├── trpc/            # Context, procedure RBAC, dan penggabung AppRouter
+│   │   │   ├── app.bootstrap.ts # Perakit NestJS + Fastify + Better Auth + tRPC
+│   │   │   ├── app.module.ts    # Root module NestJS
+│   │   │   ├── contract.ts      # Kontrak untuk apps/web: tipe AppRouter + konstanta domain
+│   │   │   └── main.ts          # Entrypoint server
+│   │   ├── drizzle/             # Migrasi SQL
+│   │   ├── test/                # Test unit, integrasi, dan kepatuhan arsitektur
+│   │   └── drizzle.config.ts    # Konfigurasi Drizzle Kit
 │   └── web/                     # Frontend App (Next.js App Router + React + shadcn/ui)
 │       ├── src/
-│       │   ├── app/             # Next.js route groups: (public), (auth), (dashboard)
-│       │   ├── components/      # UI primitives (ui/), layouts/, domain components
-│       │   └── lib/             # tRPC client/server, Better Auth client, formatters
-│       └── test/                # Frontend contract tests
+│       │   ├── app/             # Rute: (public), (auth), onboarding, app (UMKM/Mitra), pemda
+│       │   ├── modules/         # Satu folder per fitur (view, form, hook query)
+│       │   ├── components/      # ui/ (shadcn/ui) dan koneksa/ (UI generik)
+│       │   ├── lib/             # Klien tRPC, Better Auth, sesi, formatter
+│       │   └── proxy.ts         # Cek cookie sesi sebelum masuk area login
+│       └── test/                # Test kontrak tRPC dan kepatuhan arsitektur
 ├── docs/                        # Dokumentasi arsitektur, PRD (64 FR), ERD, Panduan tim
-├── package/                     # Folder paket lokal (dipertahankan untuk kebutuhan modul lokal)
+├── neon.ts, hello.ts            # Konfigurasi Neon dan contoh function; tidak dipakai aplikasi
+├── vercel.json                  # Deploy web + API sebagai Vercel Services
 ├── package.json                 # Monorepo root scripts & workspaces config
 ├── bun.lock                     # Unified Bun lockfile
 └── README.md
@@ -86,7 +93,7 @@ koneksa-app/
 
 2. **Konfigurasi Environment Variables**:
    - Backend: salin `apps/server/.env.example` ke `apps/server/.env`, isi `DATABASE_URL` (Neon: gunakan koneksi langsung/unpooled), `BETTER_AUTH_SECRET` (min. 32 karakter), `BETTER_AUTH_URL` (`http://localhost:4000`), `CORS_ORIGIN` dan `APP_URL` (`http://localhost:3000`).
-   - Frontend: salin `apps/web/.env.example` ke `apps/web/.env`; `NEXT_PUBLIC_API_URL` dan `BACKEND_INTERNAL_URL` = `http://localhost:4000`.
+   - Frontend: salin `apps/web/.env.example` ke `apps/web/.env`; `NEXT_PUBLIC_API_URL` = `http://localhost:4000`, `BACKEND_INTERNAL_URL` = `http://127.0.0.1:4000` (bukan `localhost`, yang di Windows mencoba IPv6 dulu), `NEXT_PUBLIC_APP_URL` = `http://localhost:3000`.
 
 3. **Siapkan database** (dari `apps/server`):
    ```bash
@@ -102,11 +109,13 @@ Semua akun memakai password `Koneksa123!` (hanya untuk data demo lokal/dev).
 |---|---|---|
 | UMKM | `umkm@koneksa.id` | Keripik Tempe Bu Sari: 1 kemitraan berjalan, 1 kesepakatan menunggu persetujuan |
 | Mitra Industri | `mitra@koneksa.id` | PT Distribusi Nusantara Jaya: proposal masuk, kemitraan berjalan, 1 kemitraan macet, 1 penyusunan |
-| Pemerintah Daerah | `pemda@koneksa.id` | Dashboard monitoring & daftar kemitraan read-only |
-| Admin | `admin@koneksa.id` | Akses area monitoring |
+| Pemerintah Daerah | `pemda@koneksa.id` | Dashboard monitoring, kemitraan read-only, verifikasi pelaku usaha, kirim pengingat |
+| Admin | `admin@koneksa.id` | Area Pemda + menonaktifkan/mengaktifkan akun UMKM dan Mitra |
 
-Email (verifikasi & reset password) berjalan dalam **mode dev**: tautan dicetak di log server dan
-ditampilkan di halaman `/verifikasi-email` untuk user yang sedang login.
+Email (verifikasi & reset password) diatur lewat `MAIL_TRANSPORT` di `apps/server/.env`:
+
+- `log` (default): tautan dicetak di log server dan ditampilkan di `/verifikasi-email` untuk user yang sedang login.
+- `smtp`: email dikirim sungguhan. Isi `SMTP_USER`, `SMTP_PASS` (App Password Gmail), dan `MAIL_FROM`.
 
 ---
 
@@ -120,7 +129,7 @@ Jalankan perintah dari **root folder** repository:
 | **Frontend saja** | `bun run dev:web` | Menjalankan Next.js di `http://localhost:3000` |
 | **Backend saja** | `bun run dev:server` | Menjalankan NestJS Fastify di `http://localhost:4000` |
 
-Next.js meneruskan `/api/auth/*`, `/trpc/*`, dan `/api/health` secara dinamis di runtime melalui Route Handler proxy ke server NestJS agar cookie sesi Better Auth bekerja same-origin di lokal.
+Di lokal, Next.js meneruskan `/api/auth/*`, `/trpc/*`, dan `/api/health` lewat Route Handler proxy, serta `/api/uploads/*` lewat `rewrites` di `apps/web/next.config.ts`, ke NestJS agar cookie sesi Better Auth bekerja same-origin. Di Vercel, pengalihan yang sama dilakukan `vercel.json`. Langkah deploy: [Deploy Vercel](docs/guidelines/DEPLOY-VERCEL.md).
 
 ---
 
@@ -135,14 +144,15 @@ bun run verify
 Perintah `verify` menjalankan seluruh rantai verifikasi kualitas secara berurutan:
 1. `bun run check`: Compile kontrak server (`apps/server`) dan `tsc --noEmit` pada `apps/web`.
 2. `bun run lint`: Pengecekan formatting Prettier dan linting ESLint pada server & web.
-3. `bun run test`: Eksekusi automated test server & contract test frontend via `bun test`.
+3. `bun run test`: Test server & web via `bun test`, termasuk kepatuhan arsitektur. Test integrasi hanya berjalan bila databasenya lokal. **Awas:** tanpa `TEST_DATABASE_URL`, test memakai `DATABASE_URL`; bila itu menunjuk ke database lokal, isinya dihapus ulang.
 4. `bun run build`: Build production server (`tsc`) dan frontend (`next build`).
 
 Perintah satuan:
 - `bun run check` — Build tipe server & typecheck web
 - `bun run lint` — Prettier check & ESLint
 - `bun run format` — Auto-format source code
-- `bun run test` — Menjalankan test server & web (set `TEST_DATABASE_URL` untuk integrasi Postgres)
+- `bun run test` — Menjalankan test server & web (set `TEST_DATABASE_URL` ke Postgres **lokal** untuk integrasi; isi databasenya dihapus ulang)
+- `bun run test:arch` — Hanya test kepatuhan arsitektur: batas modul, antarmuka publik tRPC, clean code (tanpa database)
 - `bun run build` — Build production server & web
 
 ---
@@ -153,23 +163,26 @@ Perintah satuan:
 Lokasi: `apps/web/src/app/` — peta lengkap ada di [`docs/PRD/KONEKSA-CORE-MVP.md`](docs/PRD/KONEKSA-CORE-MVP.md#4-peta-halaman).
 - **Halaman Publik**: route group `(public)/` (landing `/`, direktori `/umkm`, detail `/umkm/[slug]`).
 - **Autentikasi**: route group `(auth)/` (`/login`, `/register`, `/lupa-password`, `/reset-password`, `/verifikasi-email`).
-- **UMKM & Mitra Industri**: `app/` (route `/app/...`, layout `app/layout.tsx` memakai `AppShell`; halaman khusus satu tipe memanggil `requireOrgType`).
-- **Pemerintah Daerah**: `pemda/` (route `/pemda/...`, read-only).
+- **UMKM & Mitra Industri**: `app/` (route `/app/...`, layout `app/layout.tsx` memakai `AppShell`; halaman khusus satu tipe dibungkus `<OrgTypeGate>`).
+- **Pemerintah Daerah & Admin**: `pemda/` (route `/pemda/...`; data kemitraan read-only).
 
-### 2. Di mana Menambahkan Reusable Component Baru?
-Lokasi: `apps/web/src/components/`
-- Komponen domain/aplikasi: `apps/web/src/components/koneksa/` (misal: `AppShell.tsx`, `StatCard.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`, `partnership/PartnershipDetail.tsx`).
+`page.tsx` tetap tipis: metadata, guard tampilan, lalu satu view dari `@/modules/<fitur>`.
+
+### 2. Di mana Menambahkan Komponen Baru?
+- Komponen fitur: `apps/web/src/modules/<fitur>/` (misal `partnership/PartnershipDetail.tsx`). Berkas di akar modul boleh dipakai halaman dan modul lain; bagian internal simpan di `components/` atau `lib/` modul itu.
+- Komponen generik tanpa data API: `apps/web/src/components/koneksa/` (misal: `StatCard.tsx`, `StatusBadge.tsx`, `EmptyState.tsx`).
 - Komponen UI dasar shadcn/ui: Simpan di `apps/web/src/components/ui/`.
-- Import komponen menggunakan alias `@/components/...`.
+- Import memakai alias `@/modules/...` dan `@/components/...`.
 
 ### 3. Di mana Menambahkan Fitur / Endpoint tRPC Baru?
 Lokasi: `apps/server/src/modules/`
-- Buat folder domain baru di `apps/server/src/modules/<nama-fitur>/` (`<fitur>.module.ts`, `<fitur>.service.ts`, `<fitur>.router.ts`).
-- Daftarkan modul ke `AppModule` (`apps/server/src/app.module.ts`) dan gabungkan router-nya di `TrpcService` (`apps/server/src/trpc/trpc.service.ts`).
-- Tipe `AppRouter` di `apps/server/src/index.ts` otomatis dibaca secara end-to-end type-safe oleh Next.js via `@/lib/trpc/client` dan `@/lib/trpc/server`.
+- Buat folder domain baru di `apps/server/src/modules/<nama-fitur>/` (`index.ts`, `<fitur>.module.ts`, `<fitur>.service.ts`, `<fitur>.router.ts`); tabelnya di `src/db/schema/<fitur>.ts`.
+- Daftarkan modul ke `AppModule` (`apps/server/src/app.module.ts`) dan `TrpcModule` (`apps/server/src/trpc/trpc.module.ts`), lalu gabungkan router-nya di `TrpcService` (`apps/server/src/trpc/trpc.service.ts`).
+- Daftarkan modul dan procedure di `apps/server/test/arch-modules.test.ts` dan `arch-trpc.test.ts`; `bun run test:arch` gagal sampai hak aksesnya dinyatakan.
+- Tipe `AppRouter` di `apps/server/src/contract.ts` otomatis dibaca secara end-to-end type-safe oleh Next.js via `@/lib/trpc/client` dan `@/lib/trpc/server`.
 
 ### 4. Di mana Menambahkan Test Baru?
-- **Backend Tests**: Tambahkan file `*.test.ts` di `apps/server/test/` atau di modul terkait.
+- **Backend Tests**: Tambahkan file `*.test.ts` di `apps/server/test/`.
 - **Frontend / Contract Tests**: Tambahkan file `*.test.ts` di `apps/web/test/`.
 
 ---

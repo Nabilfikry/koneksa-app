@@ -9,6 +9,8 @@ karena semua utilitas memetakan ke CSS variable.
 
 ## 1. Warna
 
+Nilai di 1.1 adalah mode terang; padanan gelapnya ada di blok `.dark` pada `globals.css`.
+
 ### 1.1 Palet utama (light)
 
 | Token Tailwind | Variabel | Nilai | Pemakaian |
@@ -21,7 +23,7 @@ karena semua utilitas memetakan ke CSS variable.
 | `warning` / `lightwarning` | `--warning` | `#FFB900` / `#FFF6DF` | Menunggu persetujuan, banner verifikasi email |
 | `error` / `lighterror` | `--error` | `#FF6692` / `#FFECF2` | Tolak, batalkan, macet |
 | `info` / `lightinfo` | `--info` | `#46CAEB` / `#E5F8FD` | Penyusunan, catatan informatif |
-| `*-emphasis` | `--success-emphasis` dst. | lebih gelap | Teks di atas latar `light*` (kontras AA) |
+| `success-`, `warning-`, `error-`, `info-emphasis` | `--success-emphasis` dst. | lebih gelap | Teks di atas latar `light*` (kontras AA) |
 
 ### 1.2 Permukaan & teks
 
@@ -51,13 +53,14 @@ tidak memakainya.
 | `bg-ink text-canvas` | Tombol utama dan panel ajakan |
 | `brand-ink` | Teks biru kecil (lolos kontras AA); `primary` tetap warna merek pada logo |
 | `pop-yellow`, `pop-lilac`, `pop-lime`, `pop-sky` | Aksen pastel: sorotan judul, ikon, label |
+| `pop-ink` | Teks gelap di atas aksen `pop-*`, juga saat dark mode |
 | `font-display` | Judul (Bricolage Grotesque); isi memakai Figtree |
 
 Variabel font ada di `apps/web/src/lib/public-fonts.ts` dan dipasang bersama `.public-surface`.
 
 ## 2. Tipografi
 
-* Font: **Inter** (`next/font`, variabel `--font-inter`), angka memakai `tabular-nums`.
+* Font: **Inter** (`next/font`, variabel `--font-inter`) dan **JetBrains Mono** (`--font-jetbrains-mono`) untuk teks mono; angka memakai `tabular-nums`.
 * Judul halaman `text-xl sm:text-2xl font-semibold`; judul kartu `text-lg font-semibold`;
   nilai statistik `text-2xl font-semibold`; label bagian sidebar `text-[11px] font-bold uppercase tracking-[0.12em]`.
 

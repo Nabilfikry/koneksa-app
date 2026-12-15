@@ -49,11 +49,13 @@ Seluruh pemodelan sistem menggunakan Visual Paradigm dengan notasi UML standar:
 
 ## 3. Matriks Keterlacakan (Traceability Matrix F01–F32)
 
+> Kolom "Tabel Utama" memakai nama dari ERD target. Nama tabel yang sudah dikodekan berbeda untuk sebagian fitur; lihat [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md). Status tiap FR ada di [KONEKSA-CORE-MVP.md](../PRD/KONEKSA-CORE-MVP.md).
+
 Setiap fitur pada tugas/PR dipetakan ke FR, issue Jira, modul, tabel utama, dan penanggung jawab sesuai Proposal 13 November 2026. Gunakan format keterlacakan detail pada [template PRD](../PRD/PRD-TEMPLATE.md) saat menyerahkan implementasi:
 
 | Kode Fitur | FR | Jira Story | Modul / Use Case Utama | Tabel Utama | Penanggung Jawab |
 | :---: | :---: | :---: | :--- | :--- | :--- |
-| **F01** | `FR-01.1`, `FR-01.2` | `KSA-10`, `KSA-11`, `KSA-12` | Registrasi UMKM/Mitra, Login, Logout, Sesi & RBAC | `users`, `sessions`, `password_reset_tokens` | Nabil Fikry Khaidar |
+| **F01** | `FR-01.1`, `FR-01.2` | `KSA-10`, `KSA-11`, `KSA-12` | Registrasi UMKM/Mitra, Login, Logout, Sesi & RBAC | `users`, `sessions`, `accounts`, `verifications` | Nabil Fikry Khaidar |
 | **F02** | `FR-02.1`, `FR-02.2` | `KSA-13` | Profil Akun Dasar & Ganti Password | `users` | Nabil Fikry Khaidar |
 | **F03** | `FR-03.1`, `FR-03.2` | `KSA-38` | Manajemen Status Pengguna & Pembuatan Akun Pemda | `users`, `sessions`, `audit_logs` | Nabil Fikry Khaidar |
 | **F04** | `FR-04.1`, `FR-04.2` | `KSA-15`, `KSA-16` | Identitas Profil UMKM, Kebutuhan Usaha & Publikasi | `businesses`, `business_categories` | Muhammad Izaz Naufal |

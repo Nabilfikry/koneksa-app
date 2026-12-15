@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DirectoryView } from "@/components/koneksa/DirectoryView";
+import { DirectoryView } from "@/modules/organization/DirectoryView";
 import { PageHeader } from "@/components/koneksa/PageHeader";
 
 export const metadata: Metadata = { title: "Direktori UMKM" };

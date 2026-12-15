@@ -5,7 +5,7 @@ import { fastifyTRPCPlugin, type CreateFastifyContextOptions } from "@trpc/serve
 import { fromNodeHeaders } from "better-auth/node";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppModule } from "./app.module.js";
-import { AuthService } from "./auth/auth.service.js";
+import { AuthService } from "./modules/auth/index.js";
 import { env, vercelOrigins } from "./config/env.js";
 import { TrpcService } from "./trpc/trpc.service.js";
 

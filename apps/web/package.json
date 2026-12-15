@@ -10,7 +10,8 @@
     "check": "tsc --noEmit",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
-    "test": "bun test test/*.test.ts"
+    "test": "bun test test/*.test.ts",
+    "test:arch": "bun test test/arch-*.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

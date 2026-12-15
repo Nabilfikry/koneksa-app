@@ -13,6 +13,7 @@
     "check": "bun run --cwd apps/server build && bun run --cwd apps/web check",
     "format": "bun run --cwd apps/server format && bun run --cwd apps/web format",
     "test": "bun run --cwd apps/server test && bun run --cwd apps/web test",
+    "test:arch": "bun run --cwd apps/server test:arch && bun run --cwd apps/web test:arch",
     "verify": "bun run check && bun run lint && bun run test && bun run build"
   },
   "dependencies": {

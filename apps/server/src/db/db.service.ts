@@ -1,7 +1,7 @@
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { env, loadEnv } from "../config/env.js";
+import { loadEnv } from "../config/env.js";
 import * as schema from "./schema/index.js";
 
 export type Db = PostgresJsDatabase<typeof schema>;
@@ -22,10 +22,10 @@ export class DbService implements OnModuleDestroy {
 
   constructor() {
     const currentEnv = loadEnv();
-    const url = process.env.TEST_DATABASE_URL || currentEnv.DATABASE_URL || env.DATABASE_URL;
+    const url = currentEnv.TEST_DATABASE_URL ?? currentEnv.DATABASE_URL;
     // Di Vercel setiap instance function punya pool sendiri; pool kecil + pooler Neon
     // mencegah koneksi database habis saat banyak instance berjalan bersamaan.
-    const serverless = Boolean(process.env.VERCEL);
+    const serverless = Boolean(currentEnv.VERCEL);
     this.client = postgres(url, {
       max: serverless ? 3 : currentEnv.NODE_ENV === "production" ? 20 : 5,
       connect_timeout: currentEnv.NODE_ENV === "test" ? 2 : 10,

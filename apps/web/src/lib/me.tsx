@@ -3,11 +3,10 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import type { inferRouterOutputs } from "@trpc/server";
-import type { AppRouter } from "server/contract";
 import { useTRPC } from "@/lib/trpc/client";
+import type { RouterOutputs } from "@/lib/trpc/types";
 
-export type MeData = inferRouterOutputs<AppRouter>["auth"]["me"];
+export type MeData = RouterOutputs["auth"]["me"];
 
 const MeContext = createContext<MeData | null>(null);
 

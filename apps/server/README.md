@@ -21,6 +21,9 @@ bun run lint
 # Jalankan automated test (set TEST_DATABASE_URL ke Postgres LOKAL untuk integrasi; database dihapus ulang)
 bun run test
 
+# Hanya kepatuhan arsitektur (tanpa database)
+bun run test:arch
+
 # Database
 bun run db:generate   # buat migrasi baru dari perubahan skema
 bun run db:migrate    # terapkan migrasi ke DATABASE_URL
@@ -32,7 +35,10 @@ Endpoint HTTP standar:
 - `GET /` — Status API
 - `GET /api/health` — Health check & konektivitas database
 - `/api/auth/*` — Endpoint Better Auth (sign-up, sign-in, sign-out, get-session)
+- `GET /api/uploads/:id` — Penyajian gambar unggahan (modul `media`)
 - `/trpc/*` — Router tRPC (`AppRouter`); daftar procedure: [API spec](../../docs/analysis/API-SPECIFICATION-GUIDE.md#6-procedure-aktif-koneksa-core)
 
-Modul domain: `organization` (profil, produk, kebutuhan, direktori), `proposal`, `partnership`
-(state machine `partnership.state.ts`), `monitoring` (agregat Pemda), `audit`, `mail` (mode dev).
+Modul (`src/modules/<domain>/`, dipakai modul lain hanya lewat `index.ts`): `account` (akun login dan tabel
+Better Auth), `auth` (konfigurasi Better Auth, `auth.me`), `organization` (profil, produk, kebutuhan,
+direktori), `proposal`, `partnership` (state machine `partnership.state.ts`), `monitoring` (penyusun tampilan
+Pemda), `notification`, `media`, `audit`, `mail`, `health`. Aturan lengkap: [AGENTS.md §3](../../AGENTS.md).

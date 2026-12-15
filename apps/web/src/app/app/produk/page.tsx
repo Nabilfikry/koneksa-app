@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OrgTypeGate } from "@/lib/me";
-import { ProductsView } from "./ProductsView";
+import { ProductsView } from "@/modules/organization/ProductsView";
 
 export const metadata: Metadata = { title: "Produk" };
 

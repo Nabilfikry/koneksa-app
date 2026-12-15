@@ -4,7 +4,7 @@ Ikuti batas otorisasi dan verifikasi pada panduan ini dan [testing](AGENT-UNIT-T
 
 ## Branch dan commit
 
-- `main`: rilis stabil; `dev`: integrasi tim (bila aktif).
+- `main`: rilis stabil dan target PR. Branch integrasi terpisah belum dipakai; bila nanti dibuat, beri nama `develop` karena CI tidak berjalan untuk `dev`.
 - Pertahankan branch tugas yang sudah ditentukan pengguna.
 - Format branch: `feat/<JIRA-KEY>-<slug>`, `fix/...`, atau `docs/...` (contoh `feat/KSA-10-user-registration`).
   Agent mengikuti format yang sama kecuali pengguna menentukan nama lain.
@@ -23,7 +23,7 @@ Ikuti batas otorisasi dan verifikasi pada panduan ini dan [testing](AGENT-UNIT-T
    ```bash
    bun run verify
    ```
-   (`check` build kontrak server + tsc web, `lint` prettier + eslint, `test` node test + contract test, dan `build` tsc server + next build).
+   (`check` build kontrak server + tsc web, `lint` prettier + eslint, `test` bun test server + web termasuk kepatuhan arsitektur, dan `build` tsc server + next build).
 3. Skema Drizzle berubah: pastikan migrasi hasil `drizzle-kit generate` ikut di-commit dan sudah direview.
 4. Perbarui kontrak/dokumen yang terdampak; jangan membuat dokumen status terpisah tanpa kebutuhan.
 5. Periksa remote dan divergence. Jika push ditolak karena perubahan baru, fetch dan

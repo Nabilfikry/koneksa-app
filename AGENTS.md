@@ -37,6 +37,7 @@ Frontend KONEKSA dibangun di atas **Next.js (App Router) + React + TypeScript**.
 - **Feedback & Notifikasi**: `sonner` (`toast.success()`, `toast.error()`, `toast.loading()`, `toast.promise()`).
 - **Data Visualization & Charts**: `recharts`. Apache ECharts bersifat opsional hanya jika diinstruksikan secara eksplisit dan terbukti dibutuhkan.
 - **Data Tables**: `@tanstack/react-table` (untuk tabel dengan filtering, sorting, pagination, dan row selection).
+- **Pemilih Tanggal**: `react-day-picker`, hanya lewat `@/components/ui/date-picker`.
 - **Animasi & Interaktivitas**: `motion` (`motion/react`) dan utilitas transisi Tailwind. GSAP bersifat opsional hanya jika diinstruksikan secara eksplisit.
 - **API & Auth Client**: `tRPC` (`@trpc/client` + `@trpc/tanstack-react-query` + `@tanstack/react-query`) di `@/lib/trpc/*`, serta `better-auth/react` di `@/lib/auth/client.ts`.
 
@@ -68,35 +69,49 @@ Backend KONEKSA dibangun di atas **NestJS + Node.js** dengan HTTP adapter **Fast
 
 ### 3.1. Konsep Dasar Modular Monolith & Dual Interface
 - **Physical Monolith**: Seluruh modul backend berada dalam satu unit aplikasi deployable (`apps/server`) tanpa latensi jaringan antar-service mikro.
-- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (aktif: `health`, `mail`, `audit`, `notification`, `organization`, `proposal`, `partnership`, `monitoring`; berikutnya: `program`, `verification`, `admin`).
+- **Logical Modules**: Kode dipisahkan secara tegas ke dalam modul NestJS di `apps/server/src/modules/<nama-modul>/` (aktif: `account`, `audit`, `auth`, `health`, `mail`, `media`, `monitoring`, `notification`, `organization`, `partnership`, `proposal`; berikutnya: `program`, `verification`, `admin`).
+- **Kernel** (`shared/`, `config/`, `db/`, `trpc/trpc.ts`) dipakai semua modul dan tidak boleh mengenal modul mana pun.
+- **Perakit aplikasi** (`app.bootstrap.ts`, `app.module.ts`, `trpc/trpc.module.ts`, `trpc/trpc.service.ts`) adalah satu-satunya kode di luar modul yang boleh mengimpor modul. `TrpcService` hanya menggabungkan router dan membuat context; tidak mendefinisikan procedure.
 
 Setiap modul domain memiliki **dua antarmuka publik**:
 1. **External API Interface (Untuk Frontend)**:
-   - Didefinisikan sebagai procedure pada `TrpcService` / sub-router tRPC (`/trpc/*`) dengan validasi **Zod** dan proteksi `protectedProcedure` / `roleProcedure(['...'])`.
-   - Endpoint non-tRPC yang tetap berupa HTTP biasa: `/api/health` (health check) dan `/api/auth/*` (Better Auth handler).
-   - Frontend mengonsumsi router secara end-to-end type-safe melalui `AppRouter` (`import type { AppRouter } from "server"`).
+   - Didefinisikan di `<domain>.router.ts` sebagai provider `@Injectable() <Domain>Router` dengan validasi **Zod** dan guard dari `trpc/trpc.ts` (`protectedProcedure`, `roleProcedure([...])`, `orgProcedure`, `verifiedOrgProcedure`, `umkmProcedure`, `pemdaProcedure`).
+   - Router tipis: validasi, guard, lalu delegasi ke service **modulnya sendiri**. Tanpa query database dan tanpa aturan bisnis.
+   - Endpoint non-tRPC yang tetap berupa HTTP biasa: `/api/health`, `/api/auth/*` (Better Auth handler), dan `/api/uploads/*` (penyajian berkas).
+   - Frontend mengonsumsi router secara end-to-end type-safe melalui `AppRouter` (`import type { AppRouter } from "server/contract"`).
 2. **Internal NestJS Provider Interface (Antar-Modul Backend)**:
-   - Service domain NestJS (`@Injectable() <Domain>Service`) diekspor melalui `@Module({ exports: [...] })` agar dapat di-inject via NestJS Dependency Injection oleh modul lain maupun oleh `TrpcService`.
-   - **ATURAN ISOLASI DATABASE**:
-     - Modul lain **DILARANG KERAS** melakukan query atau manipulasi langsung (`db.insert`, `db.update`, `db.delete`) ke tabel milik modul lain.
-     - Modul lain **WAJIB** memanggil method publik dari service NestJS pemilik domain.
+   - `index.ts` adalah satu-satunya pintu masuk modul. Modul lain mengimpor `../<domain>/index.js`, bukan berkas di dalamnya.
+   - Service yang diekspor `index.ts` juga terdaftar di `@Module({ exports: [...] })` dan di-inject lewat NestJS DI.
+   - Dependensi antar modul satu arah dan tidak melingkar. Petanya ada di `ALLOWED_DEPENDENCIES` (`apps/server/test/arch-modules.test.ts`); menambah panah baru adalah keputusan arsitektur yang harus dijelaskan di PR.
 
 ### 3.2. Struktur Baku Tiap Modul Backend
 Setiap modul di `apps/server/src/modules/<domain>/` mengikuti konvensi:
 
 ```text
 apps/server/src/modules/<domain>/
-├── <domain>.module.ts   # Deklarasi NestJS @Module (providers, controllers bila ada, exports)
-├── <domain>.service.ts  # Business logic & Public NestJS Provider (Internal API antar-modul)
-├── <domain>.router.ts   # Sub-router tRPC (External API) + skema validasi Zod (opsional saat modul punya tRPC)
-├── <domain>.schema.ts   # Skema Zod & DTO input/output (bila kompleks)
-└── <domain>.test.ts     # Automated unit & integration tests (atau di apps/server/test/)
+├── index.ts             # WAJIB: antarmuka publik modul (satu-satunya yang boleh diimpor modul lain)
+├── <domain>.module.ts   # WAJIB: deklarasi NestJS @Module (imports, providers, exports)
+├── <domain>.service.ts  # Business logic & provider publik; pecah per tanggung jawab bila membesar
+├── <domain>.router.ts   # Sub-router tRPC (bila modul diekspos ke frontend)
+├── <domain>.schema.ts   # Skema Zod & tipe input (bila dipakai router dan service)
+└── <domain>.state.ts    # State machine domain (bila ada status)
 ```
 
+Test berada di `apps/server/test/`. Buat hanya berkas yang dibutuhkan.
+
 ### 3.3. Aturan Kepemilikan Data (Data Ownership)
-- Setiap tabel database di `apps/server/src/db/schema/` dimiliki secara eksklusif oleh **satu modul**.
-- Hanya service modul pemilik yang boleh melakukan transaksi *write/mutate* pada tabel tersebut.
-- Modul lain yang memerlukan data agregasi harus memintanya melalui method publik service pemilik.
+- Nama berkas skema menyatakan pemiliknya: tabel di `apps/server/src/db/schema/<modul>.ts` hanya boleh dipakai (dibaca maupun ditulis) oleh `modules/<modul>/`. Contoh: `users` milik `account`, bukan `auth`.
+- Modul lain **WAJIB** memanggil method publik service pemilik. Bila butuh filter atau kolom turunan dalam satu query, service pemilik menyediakan potongan SQL (contoh: `AccountService.isActive`, `OrganizationService.stageSql`).
+- Operasi atomik lintas modul: oper `tx` ke method service pemilik, jangan membuka transaksi kedua.
+- Pengecualian hanya `db/seed.ts` (data demo) dan referensi foreign key antar berkas skema.
+
+### 3.4. Modul Fitur Frontend (`apps/web/src/modules/`)
+- Satu folder per fitur: `auth`, `dashboard`, `landing`, `media`, `monitoring`, `notification`, `organization`, `partnership`, `proposal`, `shell`.
+- Berkas di **akar** modul bersifat publik (`@/modules/proposal/ProposalsView`); subfolder (`components/`, `lib/`) **privat**. Sengaja tanpa `index.ts` agar halaman tidak ikut membundel komponen yang tidak dipakai.
+- Arah lapisan: `app/` → `modules/` → `components/` → `lib/`. Lapisan bawah tidak mengimpor lapisan atas.
+- `app/` hanya berisi berkas khusus Next.js. `page.tsx` tipis: metadata, guard tampilan, lalu satu view dari modul.
+- `components/koneksa/` hanya untuk UI generik tanpa tRPC dan tanpa pengetahuan domain fitur.
+- Tipe data API diambil dari `RouterOutputs` (`@/lib/trpc/types`); jangan menulis ulang DTO.
 
 ---
 
@@ -110,17 +125,22 @@ Sebelum menyatakan pekerjaan selesai atau mengajukan commit/PR:
 2. Pastikan seluruh tahapan lulus dengan **exit code 0**:
    - `bun run check`: Build kontrak server (`apps/server`) & typecheck TypeScript `apps/web`.
    - `bun run lint`: Prettier check & ESLint pada server dan web.
-   - `bun run test`: Automated test server (`bun test` pada `dist/test/`) & contract test web.
+   - `bun run test`: Automated test server (`bun test` pada `dist/test/`) & test web, termasuk test kepatuhan arsitektur.
    - `bun run build`: Build production server (`tsc`) & web (`next build`).
-3. Gunakan standar **Conventional Commits** untuk riwayat commit git (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).
+3. Saat menata modul, jalankan test kepatuhan arsitektur saja (tanpa database):
+   ```bash
+   bun run test:arch
+   ```
+   Bila gagal, perbaiki kodenya. Ubah peta/daftar izin di `test/arch-*.test.ts` hanya bila arsitekturnya memang diputuskan berubah, dan jelaskan di PR.
+4. Gunakan standar **Conventional Commits** untuk riwayat commit git (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`).
 
 ---
 
 ## 5. Keputusan Domain yang Wajib Diikuti (KONEKSA Core)
 
-- Status kemitraan: `drafting`, `awaiting_approval`, `ongoing`, `completion_requested`, `completed`, `cancelled`. Semua perpindahan lewat `assertTransition` di `apps/server/src/modules/partnership/partnership.state.ts`; jangan menulis kolom `status` di tempat lain.
+- Status kemitraan: `drafting`, `awaiting_approval`, `ongoing`, `completion_requested`, `completed`, `cancelled`. Semua perpindahan lewat `assertTransition` di `apps/server/src/modules/partnership/partnership.state.ts`; jangan menulis kolom `status` di tempat lain. Status proposal memakai pola yang sama di `modules/proposal/proposal.state.ts`.
 - Persetujuan disimpan per versi di tabel `approvals`; mengubah isi kesepakatan = versi baru.
 - Konstanta domain (kategori, jenis kerja sama, status, label) hanya didefinisikan di `apps/server/src/shared/domain.ts` dan diimpor web lewat `server` / `@/lib/domain`.
-- Pemda hanya membaca (area `/pemda`); tidak ada procedure mutasi kemitraan untuk role `pemda`. Pengecualian yang tidak mengubah kemitraan: `monitoring.remind` (notifikasi + audit) dan `monitoring.setVerified` (verifikasi organisasi).
+- Pemda hanya membaca (area `/pemda`); tidak ada procedure mutasi kemitraan untuk role `pemda`. Pengecualian yang tidak mengubah kemitraan: `monitoring.remind` (notifikasi + audit) dan `monitoring.setVerified` (verifikasi organisasi). `monitoring.setAccountStatus` (nonaktifkan/aktifkan akun UMKM/Mitra) khusus role `admin`.
 - Peristiwa yang perlu diketahui role lain memanggil `NotificationService.toUsers`/`toStaff` di dalam transaksi yang sama; penerima organisasi diambil lewat `OrganizationService.ownerIds`.
 - Email memakai `MailService`; jangan memanggil provider email langsung dari modul lain.

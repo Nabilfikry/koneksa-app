@@ -12,7 +12,7 @@ import {
   assertOwnership,
   assertRole,
   type SessionUser,
-} from "../src/auth/roles.js";
+} from "../src/shared/roles.js";
 
 describe("NestJS + Fastify + tRPC Foundation", () => {
   let app: NestFastifyApplication;

@@ -2,22 +2,22 @@
 
 Referensi visual: **MaterialM React Tailwind** — dashboard admin bergaya Material dengan kartu
 putih lembut, biru primer `#00A1FF`, kartu statistik pastel, dan navigasi pill membulat.
-Token ada di [DESIGN-TOKENS.md](DESIGN-TOKENS.md); komponen di `apps/web/src/components/`.
+Token ada di [DESIGN-TOKENS.md](DESIGN-TOKENS.md); komponen generik di `apps/web/src/components/`, komponen fitur di `apps/web/src/modules/`.
 
 ## 1. Pola tata letak
 
-### 1.1 Shell dashboard (`components/koneksa/AppShell.tsx`)
+### 1.1 Shell dashboard (`modules/shell/AppShell.tsx`)
 - **Desktop (≥ lg)**: sidebar tetap 270px (dapat diciutkan ke 84px ala rail ikon MaterialM),
   logo di atas, label grup huruf kapital kecil, item navigasi `rounded-full` dengan state aktif
   `bg-lightprimary text-primary`, kartu profil ungu muda + tombol keluar di bawah.
 - **Header**: sticky dan blur, tombol ciutkan sidebar, toggle tema, lonceng notifikasi
-  (proposal masuk + tugas persetujuan), avatar dengan menu akun.
+  (`modules/notification/NotificationBell.tsx`: daftar notifikasi dan jumlah belum dibaca), avatar dengan menu akun.
 - **Mobile (< lg)**: tombol hamburger membuka drawer (`Sheet`) berisi navigasi yang sama,
   ditambah **navigasi bawah** 4 item + "Menu" (aman untuk notch, `pb-safe`).
 - Konten dibatasi `max-w-[1400px]`, padding `px-4 sm:px-6`. Tidak boleh ada scroll horizontal di 375px.
 
 ### 1.2 Kepala halaman (`PageHeader`)
-Kartu `bg-lightprimary rounded-xl` berisi judul, breadcrumb, deskripsi singkat, aksi di kanan,
+Kartu `rounded-xl` berlatar `bg-lightprimary` (prop `tone` untuk warna lain) berisi judul, breadcrumb, deskripsi singkat, aksi di kanan,
 dan ornamen lingkaran tipis di kanan bawah (setara banner breadcrumb MaterialM).
 
 ### 1.3 Kartu statistik (`StatCard`)
@@ -42,7 +42,8 @@ bar horizontal untuk distribusi kategori/jenis. Tooltip memakai token kartu.
 
 ## 3. Mobile-first
 
-- Form satu kolom di mobile, dua kolom ≥ md; select memakai `NativeSelect` agar picker OS dipakai.
+- Form satu kolom di mobile, dua kolom ≥ md; dropdown memakai `Select`
+  (Radix, `components/ui/select.tsx`) dan tanggal memakai `DatePicker` (`components/ui/date-picker.tsx`).
 - Daftar (proposal, kemitraan) berupa kartu bertumpuk di mobile dan baris lebar di desktop.
 - Filter status berupa chip yang dapat di-scroll horizontal (`scrollbar-none`).
 - Dialog dibatasi `max-h-[90dvh]` dan dapat di-scroll.

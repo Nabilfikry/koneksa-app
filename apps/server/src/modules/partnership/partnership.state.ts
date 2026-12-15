@@ -1,9 +1,10 @@
 /**
- * State machine kemitraan & proposal (FR-17.2, FR-24.1, FR-30.1).
+ * State machine kemitraan (FR-17.2, FR-24.1, FR-30.1).
  * Satu-satunya sumber aturan perpindahan status; semua mutasi memanggil assertTransition.
  * Murni (tanpa I/O) agar bisa diuji unit.
  */
-import type { PartnershipStatus, ProposalStatus } from "../../shared/domain.js";
+import type { PartnershipStatus } from "../../shared/domain.js";
+import { TransitionError } from "../../shared/errors.js";
 
 export const PARTNERSHIP_TRANSITIONS: Record<PartnershipStatus, readonly PartnershipStatus[]> = {
   drafting: ["awaiting_approval", "cancelled"],
@@ -16,33 +17,12 @@ export const PARTNERSHIP_TRANSITIONS: Record<PartnershipStatus, readonly Partner
   cancelled: [],
 };
 
-export const PROPOSAL_TRANSITIONS: Record<ProposalStatus, readonly ProposalStatus[]> = {
-  pending: ["accepted", "rejected", "withdrawn"],
-  accepted: [],
-  rejected: [],
-  withdrawn: [],
-};
-
-export class TransitionError extends Error {
-  constructor(
-    readonly from: string,
-    readonly to: string
-  ) {
-    super(`Perpindahan status dari "${from}" ke "${to}" tidak diizinkan.`);
-    this.name = "TransitionError";
-  }
-}
-
 export function canTransition(from: PartnershipStatus, to: PartnershipStatus): boolean {
   return PARTNERSHIP_TRANSITIONS[from].includes(to);
 }
 
 export function assertTransition(from: PartnershipStatus, to: PartnershipStatus): void {
   if (!canTransition(from, to)) throw new TransitionError(from, to);
-}
-
-export function assertProposalTransition(from: ProposalStatus, to: ProposalStatus): void {
-  if (!PROPOSAL_TRANSITIONS[from].includes(to)) throw new TransitionError(from, to);
 }
 
 /**

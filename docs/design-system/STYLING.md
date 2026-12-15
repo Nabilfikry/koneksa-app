@@ -10,7 +10,7 @@ Ikuti [baseline UI](BASELINE-DESIGN.md) dan [design tokens](DESIGN-TOKENS.md).
    disalin ke repo berbasis `radix-ui`, sehingga boleh disesuaikan seperlunya sambil menjaga
    API-nya tetap idiomatik.
 2. **Utility class Tailwind v4** dengan token dari `@theme inline` di `apps/web/src/app/globals.css`
-   (mis. `bg-canvas`, `border-hairline`, `text-ink`, `bg-primary-600`). Gabungkan class
+   (mis. `bg-canvas`, `border-hairline`, `text-ink`, `bg-primary`). Gabungkan class
    kondisional dengan helper `cn()` (`clsx` + `tailwind-merge`) di `@/lib/utils`.
 3. **Varian komponen** memakai `class-variance-authority` (`cva`, bawaan shadcn/ui) bila satu
    komponen punya beberapa gaya, bukan rangkaian `if` class manual.

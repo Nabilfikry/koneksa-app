@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { OrgTypeGate } from "@/lib/me";
-import { MitraSearchView } from "./MitraSearchView";
+import { MitraSearchView } from "@/modules/proposal/MitraSearchView";
 
 export const metadata: Metadata = { title: "Cari Mitra" };
 

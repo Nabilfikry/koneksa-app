@@ -13,6 +13,23 @@ Status runner saat ini:
 - Jangan membuat test yang menyalin logika ke badan test. Assertion harus memanggil kode aplikasi dan memeriksa hasil yang dapat diamati.
 - Gunakan pola Arrange–Act–Assert dan helper fixture/seed sesuai konvensi test sekitar.
 
+## Kepatuhan arsitektur
+
+```bash
+bun run test:arch                        # server + web, tanpa database
+bun run --cwd apps/server test:arch
+bun run --cwd apps/web test:arch
+```
+
+| Berkas | Yang dijaga |
+|---|---|
+| `apps/server/test/arch-modules.test.ts` | Impor antar modul lewat `index.ts`, peta dependensi tanpa siklus, kernel tidak mengenal modul, tabel hanya dipakai pemiliknya, state machine |
+| `apps/server/test/arch-trpc.test.ts` | Daftar procedure dan hak aksesnya (dijalankan terhadap router sungguhan), validasi Zod pada mutasi, router tipis, `server/contract` tanpa kode server |
+| `apps/server/test/arch-clean-code.test.ts` | Ukuran berkas/fungsi, `any`, `console`, `process.env`, audit dan notifikasi dalam transaksi |
+| `apps/web/test/arch-web.test.ts` | Batas modul fitur, arah lapisan, halaman tipis, satu klien tRPC, whitelist paket |
+
+Test ini juga ikut `bun run test`, `bun run verify`, dan CI. Pesan gagal menyebut berkas dan impornya. Daftar izin di test diubah hanya bila arsitekturnya memang diputuskan berubah.
+
 ## Backend (`apps/server`)
 
 ```bash

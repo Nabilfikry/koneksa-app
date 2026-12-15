@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  assertProposalTransition,
   assertTransition,
   canApproveCompletion,
   canTransition,
   isAgreementFullyApproved,
   isStalled,
-  TransitionError,
 } from "../src/modules/partnership/partnership.state.js";
+import { assertProposalTransition } from "../src/modules/proposal/proposal.state.js";
 import { PARTNERSHIP_STATUSES } from "../src/shared/domain.js";
+import { TransitionError } from "../src/shared/errors.js";
 
 const parties = { umkmOrgId: "umkm", mitraOrgId: "mitra" };
 

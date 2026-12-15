@@ -1,67 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
-import { z } from "zod";
-import { DbService, isUniqueViolation, type DbTx } from "../../db/db.service.js";
-import { proposals } from "../../db/schema/index.js";
-import {
-  COLLAB_TYPES,
-  PROPOSAL_STATUSES,
-  type OrgType,
-  type ProposalStatus,
-} from "../../shared/domain.js";
-import type { OrgRow } from "../../trpc/trpc.js";
-import { AuditService, type AuditActor } from "../audit/audit.service.js";
-import { NotificationService } from "../notification/notification.service.js";
-import { OrganizationService } from "../organization/organization.service.js";
-import { assertProposalTransition } from "../partnership/partnership.state.js";
-import { PartnershipService } from "../partnership/partnership.service.js";
-
-const text = (min: number, max: number, label: string) =>
-  z
-    .string()
-    .trim()
-    .min(min, `${label} minimal ${min} karakter`)
-    .max(max, `${label} maksimal ${max} karakter`);
-
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Maksimal ${max} karakter`)
-    .optional()
-    .nullable()
-    .transform((v) => v || null);
-
-export const sendProposalInput = z.object({
-  receiverOrgId: z.string().uuid(),
-  needId: z.string().uuid().optional().nullable(),
-  type: z.enum(COLLAB_TYPES, { message: "Pilih jenis kerja sama" }),
-  title: text(5, 140, "Judul"),
-  message: text(20, 3000, "Pesan"),
-  region: optionalText(120),
-  volume: optionalText(160),
-  pricingTerms: optionalText(300),
-  durationMonths: z.coerce
-    .number()
-    .int("Durasi harus bilangan bulat")
-    .min(1, "Durasi minimal 1 bulan")
-    .max(60, "Durasi maksimal 60 bulan")
-    .optional()
-    .nullable(),
-  targetStart: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid")
-    .optional()
-    .nullable()
-    .transform((v) => v || null),
-});
-export type SendProposalInput = z.infer<typeof sendProposalInput>;
-
-export const listProposalInput = z.object({
-  box: z.enum(["inbox", "outbox", "all"]).default("all"),
-  status: z.enum(PROPOSAL_STATUSES).optional(),
-});
+import { DbService, isUniqueViolation, type DbExecutor, type DbTx } from "../../db/db.service.js";
+import { proposals } from "../../db/schema/proposal.js";
+import type { ActiveOrg } from "../../shared/active-org.js";
+import type { OrgType, ProposalStatus } from "../../shared/domain.js";
+import { AuditService, type AuditActor } from "../audit/index.js";
+import { NotificationService } from "../notification/index.js";
+import { DirectoryService, NeedService, OrganizationService } from "../organization/index.js";
+import { PartnershipQueryService, PartnershipService } from "../partnership/index.js";
+import type { SendProposalInput } from "./proposal.schema.js";
+import { assertProposalTransition } from "./proposal.state.js";
 
 const MODULE = "proposal";
 
@@ -72,19 +21,22 @@ export class ProposalService {
     @Inject(DbService) private readonly dbService: DbService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(OrganizationService) private readonly orgs: OrganizationService,
+    @Inject(DirectoryService) private readonly directory: DirectoryService,
+    @Inject(NeedService) private readonly needs: NeedService,
     @Inject(PartnershipService) private readonly partnerships: PartnershipService,
+    @Inject(PartnershipQueryService) private readonly partnershipQueries: PartnershipQueryService,
     @Inject(NotificationService) private readonly notifications: NotificationService
   ) {}
 
-  private async ownerOf(orgId: string) {
-    return (await this.orgs.ownerIds([orgId])).get(orgId) ?? null;
+  private async ownerOf(orgId: string, db?: DbExecutor) {
+    return (await this.orgs.ownerIds([orgId], db)).get(orgId) ?? null;
   }
 
   private get db() {
     return this.dbService.db;
   }
 
-  async send(actor: AuditActor, sender: OrgRow, input: SendProposalInput) {
+  async send(actor: AuditActor, sender: ActiveOrg, input: SendProposalInput) {
     if (sender.status !== "published") {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
@@ -93,7 +45,10 @@ export class ProposalService {
     }
     // Satu pihak UMKM, satu pihak Mitra.
     const counterpartType: OrgType = sender.type === "umkm" ? "mitra" : "umkm";
-    const receiver = await this.orgs.findVisibleCounterpart(input.receiverOrgId, counterpartType);
+    const receiver = await this.directory.findVisibleCounterpart(
+      input.receiverOrgId,
+      counterpartType
+    );
     if (!receiver) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -105,7 +60,7 @@ export class ProposalService {
     }
     const umkmOrgId = sender.type === "umkm" ? sender.id : receiver.id;
     if (input.needId) {
-      const need = await this.orgs.findOpenNeed(this.db, input.needId, umkmOrgId);
+      const need = await this.needs.findOpen(input.needId, umkmOrgId);
       if (!need) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -174,7 +129,7 @@ export class ProposalService {
    */
   async respond(
     actor: AuditActor & { orgId: string },
-    org: OrgRow,
+    org: ActiveOrg,
     id: string,
     decision: "accepted" | "rejected",
     note?: string
@@ -217,7 +172,7 @@ export class ProposalService {
         });
         partnershipId = created.id;
       }
-      const senderOwner = await this.ownerOf(p.senderOrgId);
+      const senderOwner = await this.ownerOf(p.senderOrgId, tx);
       if (senderOwner) {
         await this.notifications.toUsers(tx, [senderOwner], {
           kind: decision === "accepted" ? "proposal_accepted" : "proposal_rejected",
@@ -259,8 +214,8 @@ export class ProposalService {
         entityId: p.id,
         meta: { from: p.status, to: "withdrawn" },
       });
-      const receiverOwner = await this.ownerOf(p.receiverOrgId);
-      const senderName = (await this.orgs.summaries([orgId])).get(orgId)?.name ?? "Pengirim";
+      const receiverOwner = await this.ownerOf(p.receiverOrgId, tx);
+      const senderName = (await this.orgs.summaries([orgId], tx)).get(orgId)?.name ?? "Pengirim";
       if (receiverOwner) {
         await this.notifications.toUsers(tx, [receiverOwner], {
           kind: "proposal_withdrawn",
@@ -277,7 +232,7 @@ export class ProposalService {
     const orgIds = [...new Set(rows.flatMap((r) => [r.senderOrgId, r.receiverOrgId]))];
     const [summaries, needTitles] = await Promise.all([
       this.orgs.summaries(orgIds),
-      this.orgs.needTitles(rows.map((r) => r.needId).filter((x): x is string => !!x)),
+      this.needs.titles(rows.map((r) => r.needId).filter((x): x is string => !!x)),
     ]);
     return rows.map((r) => ({
       ...r,
@@ -313,9 +268,9 @@ export class ProposalService {
     const counterpartId = row.senderOrgId === orgId ? row.receiverOrgId : row.senderOrgId;
     const [[decorated], partnership, profile, track] = await Promise.all([
       this.decorate(orgId, [row]),
-      row.status === "accepted" ? this.partnerships.findIdByProposal(row.id) : null,
-      this.orgs.counterpartProfile(counterpartId),
-      this.partnerships.countsByOrgs([counterpartId]),
+      row.status === "accepted" ? this.partnershipQueries.findIdByProposal(row.id) : null,
+      this.directory.counterpartProfile(counterpartId),
+      this.partnershipQueries.countsByOrgs([counterpartId]),
     ]);
     return {
       ...decorated!,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProposalDetail } from "./ProposalDetail";
+import { ProposalDetail } from "@/modules/proposal/ProposalDetail";
 
 export const metadata: Metadata = { title: "Detail proposal" };
 

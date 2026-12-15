@@ -4,6 +4,7 @@
 * **Mata Kuliah**: Tugas Besar Pengembangan Perangkat Lunak (PPL) — SI-48-09 Kelompok F
 * **Studi Kasus**: Kota Bandung
 * **Target SDGs**: SDG 8 (Pekerjaan Layak & Pertumbuhan Ekonomi), SDG 9 (Industri, Inovasi, & Infrastruktur), SDG 17 (Kemitraan untuk Mencapai Tujuan)
+* **Status Implementasi**: PRD ini memuat lingkup target. Fitur yang sudah berjalan dan yang ditunda tercatat di [KONEKSA-CORE-MVP.md](KONEKSA-CORE-MVP.md).
 * **Status**: `Approved Revision — Proposal 13 November 2026 (32 Kelompok Fitur / 64 Functional Requirements)`
 
 ---
@@ -16,6 +17,24 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 3. **Koordinasi Program & Monitoring Pemerintah Daerah**: Penyelenggaraan program pemberdayaan, pendaftaran, seleksi berkuota, undangan khusus/VIP, verifikasi administratif, serta fasilitasi/mediasi kendala kemitraan membutuhkan sistem terintegrasi.
 
 **KONEKSA** menerapkan pendekatan **Matching & Monitoring Kemitraan**: platform tidak hanya mempertemukan UMKM dan Mitra Industri, tetapi juga mencatat kesepakatan, progres pelaksanaan, hasil kolaborasi, fasilitasi pemerintah, serta *audit trail* aktivitas penting sistem. Sistem tidak memproses pembayaran langsung, transfer dana investasi, maupun pembagian keuntungan otomatis di dalam platform.
+
+### 1.1. Analisis Kompetitor & Diferensiasi
+
+**Pembanding utama: Hilingriset** (platform sejenis yang mempertemukan pihak-pihak untuk kolaborasi/hilirisasi).
+
+> [!NOTE]
+> Detail fitur Hilingriset di bawah ini **belum diverifikasi** dan perlu dilengkapi dari pengamatan langsung sebelum dipakai dalam materi publik. Satu-satunya temuan yang sudah dipegang tim: platform sejenis **belum dapat diakses oleh masyarakat umum**.
+
+| Aspek | Hilingriset | KONEKSA: sudah berjalan | KONEKSA: direncanakan |
+| :--- | :--- | :--- | :--- |
+| Aksesibilitas | Tidak terbuka untuk publik (temuan tim) | Pengunjung tanpa akun dapat melihat direktori dan detail UMKM terpublikasi; UMKM dan Mitra mendaftar mandiri | Informasi program pemerintah untuk publik (F14) |
+| Fokus pengguna | *(perlu diverifikasi)* | UMKM, Mitra Industri, dan Pemerintah Daerah; studi kasus Kota Bandung, pendaftaran tidak dibatasi per kota | - |
+| Operasional usaha | *(perlu diverifikasi)* | Katalog produk beserta data niaga (minimal order, harga grosir, kapasitas produksi) | Stok, transaksi penjualan, laporan CSV (F06-F09), dan indikator performa publik (F22) |
+| Pemantauan kemitraan | *(perlu diverifikasi)* | Kesepakatan berversi yang disetujui dua pihak, status, progres, dan hasil kolaborasi | - |
+| Peran pemerintah daerah | *(perlu diverifikasi)* | Dashboard daerah, monitoring kemitraan (baca-saja), deteksi kemitraan macet, pengingat, dan verifikasi pelaku usaha | Program dan undangan (F13-F15, F26-F27), mediasi (F28), ekspor CSV (F20) |
+| Akuntabilitas | *(perlu diverifikasi)* | *Audit trail* untuk akun, profil, verifikasi, proposal, dan kemitraan | Halaman penelusuran audit (FR-32.2) |
+
+**Proposisi nilai**: KONEKSA mengisi celah sebagai platform kemitraan UMKM yang dapat diakses publik, dan tidak berhenti di mempertemukan pihak, tetapi juga mencatat dan memantau kemitraan sampai selesai.
 
 ---
 
@@ -180,4 +199,4 @@ Usaha Mikro, Kecil, dan Menengah (UMKM) di Kota Bandung memegang peranan penting
 
 ## 6. Lingkungan Teknologi
 
-Implementasi memakai **Next.js (App Router) + React + TypeScript** (frontend), **NestJS + Fastify + Node.js** (backend), **tRPC + TanStack Query** (komunikasi API type-safe), **PostgreSQL + Drizzle ORM** (data), **Better Auth** dengan **RBAC + ownership di sisi server** (keamanan, `NFR-01`, `NFR-02`), **Tailwind CSS v4 + shadcn/ui** (UI, `NFR-06`, `NFR-10`), serta **Vercel Services** + **Neon PostgreSQL** dengan HTTPS (`NFR-09`). Daftar lengkap dan status integrasi ada di [CURRENT-STACK.md](../tech-stack/CURRENT-STACK.md).
+Implementasi memakai **Next.js (App Router) + React + TypeScript** (frontend), **NestJS + Fastify + Node.js** (backend), **tRPC + TanStack Query** (komunikasi API type-safe), **PostgreSQL + Drizzle ORM** (data), **Better Auth** dengan **RBAC + ownership di sisi server** (keamanan, `NFR-01`, `NFR-02`), **Tailwind CSS v4 + shadcn/ui** (UI, `NFR-06`, `NFR-10`), **object storage S3-compatible** (Neon) untuk gambar unggahan, serta **Vercel Services** + **Neon PostgreSQL** dengan HTTPS (`NFR-09`). Daftar lengkap dan status integrasi ada di [CURRENT-STACK.md](../tech-stack/CURRENT-STACK.md).

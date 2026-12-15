@@ -3,7 +3,7 @@
 Dokumen ini menyelaraskan **FR kasar dokumen "KONEKSA Core — Konsep Fitur dan Teknologi"** dengan
 **spreadsheet FR tim (64 FR, F01–F32)** dan menyatakan apa yang **sudah dikodekan** di repo ini.
 PRD lengkap tetap di [PRD-KONEKSA-PLATFORM.md](PRD-KONEKSA-PLATFORM.md); dokumen ini adalah
-acuan prioritas build penyisihan.
+acuan prioritas build MVP.
 
 > Positioning: KONEKSA mencatat **siklus hidup kemitraan** UMKM ↔ Mitra Industri — kebutuhan,
 > proposal, kesepakatan yang disetujui dua pihak, progres, hasil — yang dipantau Pemerintah Daerah.

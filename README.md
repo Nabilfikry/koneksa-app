@@ -95,11 +95,16 @@ koneksa-app/
    - Backend: salin `apps/server/.env.example` ke `apps/server/.env`, isi `DATABASE_URL` (Neon: gunakan koneksi langsung/unpooled), `BETTER_AUTH_SECRET` (min. 32 karakter), `BETTER_AUTH_URL` (`http://localhost:4000`), `CORS_ORIGIN` dan `APP_URL` (`http://localhost:3000`).
    - Frontend: salin `apps/web/.env.example` ke `apps/web/.env`; `NEXT_PUBLIC_API_URL` = `http://localhost:4000`, `BACKEND_INTERNAL_URL` = `http://127.0.0.1:4000` (bukan `localhost`, yang di Windows mencoba IPv6 dulu), `NEXT_PUBLIC_APP_URL` = `http://localhost:3000`.
 
-3. **Siapkan database** (dari `apps/server`):
+3. **Siapkan database** (dari root repository):
    ```bash
-   bun run db:migrate   # terapkan migrasi drizzle/ ke DATABASE_URL
+   bun run db:setup     # migrate lalu seed
+   ```
+   Atau jalankan terpisah:
+   ```bash
+   bun run db:migrate   # terapkan migrasi yang belum ada ke DATABASE_URL
    bun run db:seed      # isi data demo (dilewati bila tabel users sudah berisi)
    ```
+   Keduanya aman diulang. Periksa hasilnya dengan `bun run test:db`.
 
 ### Akun demo (hasil `db:seed`)
 
@@ -116,6 +121,8 @@ Email (verifikasi & reset password) diatur lewat `MAIL_TRANSPORT` di `apps/serve
 
 - `log` (default): tautan dicetak di log server dan ditampilkan di `/verifikasi-email` untuk user yang sedang login.
 - `smtp`: email dikirim sungguhan. Isi `SMTP_USER`, `SMTP_PASS` (App Password Gmail), dan `MAIL_FROM`.
+
+Gambar unggahan (logo dan foto produk) disimpan di object storage bila `S3_BUCKET` dan `AWS_*` diisi di `apps/server/.env`. Jika `S3_BUCKET` kosong, gambar disimpan di PostgreSQL.
 
 ---
 
@@ -151,9 +158,26 @@ Perintah satuan:
 - `bun run check` — Build tipe server & typecheck web
 - `bun run lint` — Prettier check & ESLint
 - `bun run format` — Auto-format source code
-- `bun run test` — Menjalankan test server & web (set `TEST_DATABASE_URL` ke Postgres **lokal** untuk integrasi; isi databasenya dihapus ulang)
-- `bun run test:arch` — Hanya test kepatuhan arsitektur: batas modul, antarmuka publik tRPC, clean code (tanpa database)
 - `bun run build` — Build production server & web
+
+### Command Test
+
+Jalankan dari root repository:
+
+| Perintah | Yang diuji | Kebutuhan | Efek pada data |
+|---|---|---|---|
+| `bun run test` | Semua test server & web, termasuk arsitektur. Test integrasi dilewati bila databasenya tidak lokal | PostgreSQL lokal untuk integrasi | **Menghapus ulang isi** database lokal yang dipakai |
+| `bun run test:arch` | Batas modul, antarmuka publik tRPC, dan clean code | Tidak ada | Tidak ada |
+| `bun run test:db` | Koneksi, migrasi yang belum diterapkan, serta kecocokan tabel dan kolom dengan skema Drizzle | `DATABASE_URL` di `apps/server/.env` | Hanya membaca; aman untuk database bersama |
+| `bun run test:storage` | Tulis, baca, dan hapus berkas di object storage, serta penolakan kredensial salah | `S3_BUCKET` dan `AWS_*` di `apps/server/.env` | Membuat satu berkas di `uji/` lalu menghapusnya |
+
+`test:db` memakai `TEST_DATABASE_URL` bila diisi. Menjalankan test integrasi di PowerShell:
+
+```powershell
+$env:TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/koneksa_test"; bun run test
+```
+
+`test:db` dan `test:storage` tidak termasuk `bun run verify` karena bergantung pada layanan di `.env`. CI menjalankan `test:arch` sebagai job terpisah (**Kepatuhan Arsitektur**), lalu `test` dan `test:db` terhadap PostgreSQL 17. `test:storage` tidak dijalankan di CI karena membutuhkan kredensial bucket.
 
 ---
 
@@ -182,7 +206,7 @@ Lokasi: `apps/server/src/modules/`
 - Tipe `AppRouter` di `apps/server/src/contract.ts` otomatis dibaca secara end-to-end type-safe oleh Next.js via `@/lib/trpc/client` dan `@/lib/trpc/server`.
 
 ### 4. Di mana Menambahkan Test Baru?
-- **Backend Tests**: Tambahkan file `*.test.ts` di `apps/server/test/`.
+- **Backend Tests**: Tambahkan file `*.test.ts` di `apps/server/test/`. Test yang memerlukan layanan sungguhan dari `.env` disimpan di `test/live/`.
 - **Frontend / Contract Tests**: Tambahkan file `*.test.ts` di `apps/web/test/`.
 
 ---

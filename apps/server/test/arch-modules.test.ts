@@ -24,7 +24,7 @@ const ALLOWED_DEPENDENCIES: Record<string, string[]> = {
   media: [],
   monitoring: ["account", "audit", "notification", "organization", "partnership", "proposal"],
   notification: ["account"],
-  organization: ["account", "audit", "notification"],
+  organization: ["account", "audit", "media", "notification"],
   partnership: ["audit", "notification", "organization"],
   proposal: ["audit", "notification", "organization", "partnership"],
 };

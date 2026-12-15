@@ -7,6 +7,25 @@ on:
     branches: [main, master, develop]
 
 jobs:
+  architecture:
+    name: Kepatuhan Arsitektur
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Modular monolith, tRPC, dan clean code
+        run: bun run test:arch
+
   verify:
     name: Check, Lint, Test & Build
     runs-on: ubuntu-latest
@@ -58,6 +77,11 @@ jobs:
           BETTER_AUTH_URL: http://localhost:4000
           CORS_ORIGIN: http://localhost:3000
         run: bun run test
+
+      - name: Migrasi & skema database
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/koneksa_test
+        run: bun run test:db
 
       - name: Build applications
         run: bun run build

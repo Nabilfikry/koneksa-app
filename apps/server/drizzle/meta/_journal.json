@@ -36,6 +36,13 @@
       "when": 1796524961265,
       "tag": "0004_product_need_details",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797337791119,
+      "tag": "0005_media_object_storage",
+      "breakpoints": true
     }
   ]
 }

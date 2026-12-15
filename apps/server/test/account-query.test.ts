@@ -8,7 +8,13 @@ import { OrganizationService } from "../src/modules/organization/index.js";
 
 const dbService = { db: drizzle.mock() } as unknown as DbService;
 const accounts = new AccountService(dbService, null as never);
-const orgs = new OrganizationService(dbService, null as never, null as never, null as never);
+const orgs = new OrganizationService(
+  dbService,
+  null as never,
+  null as never,
+  null as never,
+  null as never
+);
 const correlation = {
   stage: orgs.stageSql.bind(orgs),
   nameMatches: orgs.nameMatchesSql.bind(orgs),

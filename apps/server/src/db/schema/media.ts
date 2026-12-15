@@ -1,4 +1,14 @@
-import { customType, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  check,
+  customType,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { users } from "./account.js";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -7,7 +17,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 /**
  * Pemilik: modul media. Gambar unggahan yang sudah lolos validasi biner server.
- * Disimpan di PostgreSQL agar jalan di Vercel (tanpa disk persisten) dan tak butuh layanan baru.
+ * Isinya ada di tepat satu tempat: object storage (`storage_key`) atau kolom `data`.
  */
 export const mediaFiles = pgTable(
   "media_files",
@@ -21,8 +31,14 @@ export const mediaFiles = pgTable(
     height: integer("height").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
     sha256: text("sha256").notNull(),
-    data: bytea("data").notNull(),
+    /** Kunci objek di bucket `S3_BUCKET`. */
+    storageKey: text("storage_key"),
+    /** Dipakai bila object storage tidak dikonfigurasi, dan oleh unggahan lama. */
+    data: bytea("data"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("media_files_owner_idx").on(t.ownerUserId, t.sha256)]
+  (t) => [
+    index("media_files_owner_idx").on(t.ownerUserId, t.sha256),
+    check("media_files_one_location", sql`num_nonnulls(${t.storageKey}, ${t.data}) = 1`),
+  ]
 );

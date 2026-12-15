@@ -6,6 +6,7 @@ import { organizations } from "../../db/schema/organization.js";
 import type { AccountStage, OrgType } from "../../shared/domain.js";
 import { AuditService, type AuditActor } from "../audit/index.js";
 import { NotificationService } from "../notification/index.js";
+import { ImageCleanupService } from "./image-cleanup.service.js";
 import type { OrgProfileInput } from "./organization.schema.js";
 import { ProductService } from "./product.service.js";
 
@@ -40,7 +41,8 @@ export class OrganizationService {
     @Inject(DbService) private readonly dbService: DbService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(NotificationService) private readonly notifications: NotificationService,
-    @Inject(ProductService) private readonly products: ProductService
+    @Inject(ProductService) private readonly products: ProductService,
+    @Inject(ImageCleanupService) private readonly images: ImageCleanupService
   ) {}
 
   private get db() {
@@ -102,7 +104,7 @@ export class OrganizationService {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Pilih jenis organisasi Mitra." });
     }
 
-    return this.db.transaction(async (tx) => {
+    const saved = await this.db.transaction(async (tx) => {
       if (existing) {
         const slug =
           existing.name === input.name
@@ -152,6 +154,8 @@ export class OrganizationService {
       });
       return row!;
     });
+    if ((existing?.logoUrl ?? null) !== saved.logoUrl) await this.images.prune(saved.id);
+    return saved;
   }
 
   /** FR-04.2: publikasi diatur pemilik; draft tidak muncul di direktori. */

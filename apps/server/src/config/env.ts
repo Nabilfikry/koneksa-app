@@ -32,10 +32,12 @@ const envSchema = z.object({
   VERCEL: optionalText,
   /** Procedure tRPC yang lebih lambat dari ini (ms) dicatat ke log. */
   TRPC_SLOW_MS: z.coerce.number().int().positive().default(300),
-  AWS_ENDPOINT_URL_S3: z.string().optional(),
+  /** Bucket gambar unggahan (S3-compatible). Kosong = gambar disimpan di PostgreSQL. */
+  S3_BUCKET: optionalText,
+  AWS_ENDPOINT_URL_S3: optionalText,
   AWS_REGION: z.string().default("ap-southeast-1"),
-  AWS_ACCESS_KEY_ID: z.string().optional(),
-  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  AWS_ACCESS_KEY_ID: optionalText,
+  AWS_SECRET_ACCESS_KEY: optionalText,
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -70,6 +72,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   }
   if (parsed.MAIL_TRANSPORT === "smtp" && (!parsed.SMTP_USER || !parsed.SMTP_PASS)) {
     throw new Error("MAIL_TRANSPORT=smtp membutuhkan SMTP_USER dan SMTP_PASS.");
+  }
+  if (
+    parsed.S3_BUCKET &&
+    !(parsed.AWS_ENDPOINT_URL_S3 && parsed.AWS_ACCESS_KEY_ID && parsed.AWS_SECRET_ACCESS_KEY)
+  ) {
+    throw new Error(
+      "S3_BUCKET membutuhkan AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, dan AWS_SECRET_ACCESS_KEY."
+    );
   }
   return parsed;
 }

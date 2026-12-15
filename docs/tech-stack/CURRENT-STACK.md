@@ -58,12 +58,13 @@ koneksa-app/
 | Next.js & React | `next@^16.4.6`, `react@^19.3.1` | App Router: publik, auth, `/onboarding`, `/app` (UMKM/Mitra), `/pemda`; `proxy.ts` cek cookie sesi |
 | NestJS & Fastify | `@nestjs/core@^12.6.3`, `@nestjs/platform-fastify@^12.6.3`, `fastify@^5.12.8` | Modular Monolith foundation, CORS, `/api/health` |
 | tRPC & TanStack Query | `@trpc/server@^11.32.2`, `@trpc/client@^11.32.2`, `@trpc/tanstack-react-query@^11.32.2`, `@tanstack/react-query@^5.108.4` | Type inference `AppRouter` teruji di web & server |
-| Drizzle ORM & PostgreSQL | `drizzle-orm@^0.45.4`, `drizzle-kit@^0.31.11`, `postgres@^4.1.1` | 16 tabel KONEKSA Core, 5 migrasi (`drizzle/0000`–`0004`), seed demo; Neon (dev) |
+| Drizzle ORM & PostgreSQL | `drizzle-orm@^0.45.4`, `drizzle-kit@^0.31.11`, `postgres@^4.1.1` | 16 tabel KONEKSA Core, 6 migrasi (`drizzle/0000`–`0005`), seed demo; Neon (dev) |
 | Better Auth | `better-auth@^1.7.28` | Mounted di `/api/auth/*`, `role` restriction `FR-01.1`, session & RBAC teruji di PostgreSQL |
 | UI & Visualisasi | Tailwind CSS v4, `radix-ui`, `recharts`, `@tanstack/react-table`, `motion`, `lucide-react`, `sonner`, `react-day-picker` (`components/ui/date-picker.tsx`) | Token & komponen dasar terpasang |
 | CI & Testing | `.github/workflows/ci.yml`, `bun test`, ESLint, Prettier | `bun run verify`; test integrasi PostgreSQL butuh `TEST_DATABASE_URL` (tersedia di CI) |
 | Modul server | `account`, `audit`, `auth`, `health`, `mail`, `media`, `monitoring`, `notification`, `organization`, `partnership`, `proposal` | Lingkup MVP: [KONEKSA-CORE-MVP.md](../PRD/KONEKSA-CORE-MVP.md) |
 | Email | `nodemailer@^10.6.7` (server), `MAIL_TRANSPORT=smtp` atau `log` | Verifikasi & reset password lengkap. `smtp`: kirim lewat Gmail + App Password (`SMTP_*`, `MAIL_FROM`); `log` (default): tautan ke log server + outbox dev |
+| Object storage | S3-compatible (Neon Object Storage), tanpa SDK: `modules/media/media.storage.ts` | Aktif bila `S3_BUCKET` dan `AWS_*` diisi; jika kosong gambar disimpan di PostgreSQL. Gambar tidak terpakai dihapus setelah 24 jam, saat logo/foto berikutnya disimpan |
 
 ### Belum diimplementasikan (ruang lingkup pengembangan fitur berikutnya)
 
@@ -86,8 +87,8 @@ bun run test                # automated tests server & web
 bun run test:arch           # hanya test kepatuhan arsitektur (tanpa database)
 bun run build               # build production server & web
 bun run verify              # check + lint + test + build
-bun run --cwd apps/server db:migrate   # terapkan migrasi ke DATABASE_URL
-bun run --cwd apps/server db:seed      # data demo (hanya jika DB kosong)
+bun run db:migrate   # terapkan migrasi ke DATABASE_URL
+bun run db:seed      # data demo (hanya jika DB kosong)
 ```
 
 ## 5. Prasyarat runtime

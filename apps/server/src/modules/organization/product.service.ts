@@ -3,12 +3,16 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, count, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { DbService } from "../../db/db.service.js";
 import { products } from "../../db/schema/organization.js";
+import { ImageCleanupService } from "./image-cleanup.service.js";
 import type { ProductInput } from "./organization.schema.js";
 
 /** Produk UMKM (FR-05.1, FR-05.2 versi ringan). */
 @Injectable()
 export class ProductService {
-  constructor(@Inject(DbService) private readonly dbService: DbService) {}
+  constructor(
+    @Inject(DbService) private readonly dbService: DbService,
+    @Inject(ImageCleanupService) private readonly images: ImageCleanupService
+  ) {}
 
   private get db() {
     return this.dbService.db;
@@ -29,6 +33,7 @@ export class ProductService {
       .insert(products)
       .values({ ...input, orgId })
       .returning();
+    if (input.imageUrl) await this.images.prune(orgId);
     return row!;
   }
 
@@ -42,12 +47,13 @@ export class ProductService {
   }
 
   async update(orgId: string, productId: string, input: ProductInput) {
-    await this.owned(orgId, productId);
+    const before = await this.owned(orgId, productId);
     const [row] = await this.db
       .update(products)
       .set({ ...input, updatedAt: new Date() })
       .where(and(eq(products.id, productId), eq(products.orgId, orgId)))
       .returning();
+    if (before.imageUrl !== row!.imageUrl) await this.images.prune(orgId);
     return row!;
   }
 

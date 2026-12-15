@@ -78,7 +78,7 @@ function createBetterAuth(
         maxAge: 5 * 60,
       },
     },
-    // FR-01.1: verifikasi email. Mode dev: tautan ditulis ke log + outbox.
+    // FR-01.1: verifikasi email. Cara kirim ditentukan MailService (SMTP atau outbox dev).
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
@@ -90,6 +90,7 @@ function createBetterAuth(
           subject: "Verifikasi email akun KONEKSA",
           text: `Halo ${user.name}, buka tautan berikut untuk memverifikasi email Anda (berlaku 24 jam).`,
           link,
+          linkLabel: "Verifikasi email",
         });
       },
     },
@@ -108,6 +109,7 @@ function createBetterAuth(
           subject: "Atur ulang password KONEKSA",
           text: `Halo ${user.name}, buka tautan berikut untuk mengatur ulang password (berlaku 1 jam). Abaikan jika Anda tidak memintanya.`,
           link: mail.toAppUrl(url),
+          linkLabel: "Atur ulang password",
         });
       },
     },

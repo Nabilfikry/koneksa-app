@@ -18,6 +18,7 @@ import superjson from "superjson";
 import { createNestApp } from "../src/app.bootstrap.js";
 import { DbService } from "../src/db/db.service.js";
 import { users } from "../src/db/schema/index.js";
+import { MailService } from "../src/modules/mail/mail.service.js";
 import type { AppRouter } from "../src/contract.js";
 
 const dbUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "";
@@ -96,6 +97,80 @@ describe("Integrasi alur inti KONEKSA (PostgreSQL)", { skip: !isLocalTestDb }, (
     assert.equal(res.status, 400);
     const res2 = await signUp("escalate2@koneksa.test", "pemda");
     assert.equal(res2.status, 400);
+  });
+
+  it("memverifikasi akun lewat tautan di email (FR-01.1)", async () => {
+    const email = "verifikasi@koneksa.test";
+    assert.equal((await signUp(email, "umkm")).status, 200);
+    const isVerified = async () => {
+      const [row] = await app
+        .get(DbService)
+        .db.select({ verified: users.emailVerified })
+        .from(users)
+        .where(eq(users.email, email));
+      return row?.verified;
+    };
+    assert.equal(await isVerified(), false);
+
+    const link = app.get(MailService).listOutbox(email)[0]?.link;
+    assert.ok(link, "email verifikasi terkirim saat daftar");
+    // Tautan mengarah ke origin web; di pengujian langsung diarahkan ke server.
+    const { pathname, search } = new URL(link);
+
+    const invalid = await fetch(
+      `${baseUrl}/api/auth/verify-email?token=rusak&callbackURL=%2Fverifikasi-email`,
+      { redirect: "manual" }
+    );
+    assert.match(invalid.headers.get("location") ?? "", /verifikasi-email\?error=INVALID_TOKEN/);
+    assert.equal(await isVerified(), false);
+
+    const res = await fetch(`${baseUrl}${pathname}${search}`, { redirect: "manual" });
+    assert.equal(res.status, 302);
+    assert.ok(res.headers.getSetCookie().some((c) => c.includes("session_token")));
+    assert.equal(await isVerified(), true);
+  });
+
+  it("mengatur ulang password lewat tautan di email (FR-02.2)", async () => {
+    const email = "reset@koneksa.test";
+    const post = (path: string, body: object, cookie = "") =>
+      fetch(`${baseUrl}/api/auth/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", cookie },
+        body: JSON.stringify(body),
+      });
+    const redirectTo = "http://localhost:3000/reset-password";
+    const signedUp = await signUp(email, "umkm");
+    const oldCookie = signedUp.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    assert.ok(await client(oldCookie).auth.me.query());
+
+    // Email tak terdaftar mendapat respons yang sama dan tidak dikirimi apa pun.
+    const mail = app.get(MailService);
+    const unknown = await post("request-password-reset", { email: "x@koneksa.test", redirectTo });
+    const known = await post("request-password-reset", { email, redirectTo });
+    assert.equal(known.status, 200);
+    assert.deepEqual(await known.json(), await unknown.json());
+    assert.equal(mail.listOutbox("x@koneksa.test").length, 0);
+
+    const sent = mail.listOutbox(email)[0];
+    assert.match(sent?.subject ?? "", /Atur ulang password/);
+    const { origin, pathname, search } = new URL(sent?.link ?? "");
+    assert.equal(origin, "http://localhost:3000");
+    const opened = await fetch(`${baseUrl}${pathname}${search}`, { redirect: "manual" });
+    const target = new URL(opened.headers.get("location") ?? "");
+    assert.equal(target.pathname, "/reset-password");
+    const token = target.searchParams.get("token");
+    assert.ok(token);
+
+    const newPassword = "PasswordBaru123!";
+    assert.equal((await post("reset-password", { newPassword, token })).status, 200);
+    // Token sekali pakai, sesi lama dicabut, dan hanya password baru yang berlaku.
+    assert.equal((await post("reset-password", { newPassword, token })).status, 400);
+    await assert.rejects(() => client(oldCookie).auth.me.query(), isCode("UNAUTHORIZED"));
+    assert.equal((await post("sign-in/email", { email, password: "Password123!" })).status, 401);
+    assert.equal((await post("sign-in/email", { email, password: newPassword })).status, 200);
   });
 
   it("menjalankan siklus kemitraan lengkap dengan persetujuan dua pihak", async () => {

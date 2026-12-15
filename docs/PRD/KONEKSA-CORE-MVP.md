@@ -15,7 +15,7 @@ acuan prioritas build penyisihan.
 |---|---|---|
 | Stack | Tetap monorepo **NestJS + Fastify** (`apps/server`) + **Next.js 16** (`apps/web`), tRPC, Drizzle, Better Auth, Neon PostgreSQL | Keputusan PM 28 Nov 2026 |
 | Cakupan | Kelompok FR **Wajib** dokumen Core, dengan kriteria penerimaan diambil dari spreadsheet FR | Keputusan PM |
-| Email | Verifikasi email & reset password dibangun lengkap; **transport mode dev** (`MAIL_TRANSPORT=log`): tautan ditulis ke log server + outbox dev di `/verifikasi-email` | Keputusan PM |
+| Email | Verifikasi email & reset password dibangun lengkap; dikirim lewat **Gmail SMTP + App Password** (`MAIL_TRANSPORT=smtp`). Mode dev (`MAIL_TRANSPORT=log`): tautan ditulis ke log server + outbox dev di `/verifikasi-email` | Keputusan PM |
 | Status kemitraan | `drafting → awaiting_approval → ongoing → completion_requested → completed`, plus `cancelled`. **`ongoing`** dipakai (istilah FR-17.2), setara `active` di dokumen Core | FR-17.2 + Core |
 | Acuan desain | MaterialM (https://materialm-react-tailwind-main.netlify.app/) diterjemahkan ke token KONEKSA | Keputusan PM |
 

@@ -50,7 +50,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" })
       email: email.trim().toLowerCase(),
       password,
       role,
-      callbackURL: "/onboarding",
+      callbackURL: "/verifikasi-email",
     });
     setBusy(false);
     if (res.error) {
@@ -66,7 +66,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: "umkm" | "mitra" })
     }
     // Buang cache akun sebelumnya (jika ada) agar data lintas akun tidak tercampur.
     queryClient.clear();
-    toast.success("Akun dibuat. Tautan verifikasi email telah dikirim.");
+    toast.success("Akun dibuat. Periksa email Anda untuk tautan verifikasi.");
     router.replace("/onboarding");
     router.refresh();
   }

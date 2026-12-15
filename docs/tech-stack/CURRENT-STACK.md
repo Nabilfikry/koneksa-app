@@ -64,12 +64,11 @@ koneksa-app/
 | CI & Testing | `.github/workflows/ci.yml`, `bun test`, ESLint, Prettier | Lulus `bun run verify` |
 
 | Modul domain | `organization`, `proposal`, `partnership`, `monitoring`, `audit`, `mail` | Lingkup MVP: [KONEKSA-CORE-MVP.md](../PRD/KONEKSA-CORE-MVP.md) |
-| Email | `MAIL_TRANSPORT=log` | Verifikasi & reset password lengkap; tautan ke log server + outbox dev |
+| Email | `nodemailer@^10.6.7` (server), `MAIL_TRANSPORT=smtp` atau `log` | Verifikasi & reset password lengkap. `smtp`: kirim lewat Gmail + App Password (`SMTP_*`, `MAIL_FROM`); `log` (default): tautan ke log server + outbox dev |
 
 ### Belum diimplementasikan (ruang lingkup pengembangan fitur berikutnya)
 
 - F06–F09 (stok, kasir, laporan), F13–F15/F26–F27 (program & VIP), F21 (verifikasi), F22, F18, F28, F31, FR-32.2.
-- Provider email produksi (Resend/SMTP) pada `MailService.send`.
 - Dockerfile & `docker-compose.yml` produksi VPS.
 
 ## 4. Perintah yang tersedia

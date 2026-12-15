@@ -73,10 +73,10 @@ function buildRouter(deps: {
     }),
     notification: createNotificationRouter(deps.notifications),
 
-    /** Outbox email mode dev (MAIL_TRANSPORT=log). Diblokir di produksi. */
+    /** Outbox email mode dev (MAIL_TRANSPORT=log). Diblokir di produksi dan saat SMTP aktif. */
     dev: router({
       outbox: protectedProcedure.query(({ ctx }) => {
-        if (env.NODE_ENV === "production") {
+        if (env.NODE_ENV === "production" || !deps.mail.isDevOutbox) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Tidak tersedia" });
         }
         // Hanya email milik user login; tautan reset password (tanpa sesi) cukup dari log server.

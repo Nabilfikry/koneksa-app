@@ -64,9 +64,10 @@ Region function ditetapkan `sin1` (Singapura) di `vercel.json`, sama dengan Neon
 
 ## Keterbatasan yang diketahui
 
-- **Email**: `MAIL_TRANSPORT=log`. Tautan verifikasi/reset hanya muncul di Runtime Logs
-  Vercel, dan halaman outbox dev diblokir di produksi. Akun seed sudah terverifikasi.
-  Pengguna baru butuh provider email (mis. Resend) sebelum bisa publikasi atau kirim proposal.
+- **Email**: isi `MAIL_TRANSPORT=smtp`, `SMTP_USER`, `SMTP_PASS` (App Password Gmail), dan
+  `MAIL_FROM` di Environment Variables. Tanpa itu dipakai mode `log`: email tidak terkirim dan
+  pengguna baru tidak bisa publikasi atau kirim proposal. Akun seed sudah terverifikasi.
+  Gmail membatasi jumlah email harian; untuk pemakaian besar gunakan penyedia email khusus.
 - **Vercel Services masih Beta.** Dukungan NestJS + adapter Fastify dengan entrypoint ESM hasil
   build belum dijelaskan eksplisit di dokumentasi Vercel. Jika service `api` gagal di-deploy,
   alternatifnya `runtime: "container"` (Dockerfile) atau menjalankan NestJS di dalam Route

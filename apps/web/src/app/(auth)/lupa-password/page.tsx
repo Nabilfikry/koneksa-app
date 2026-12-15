@@ -22,8 +22,12 @@ export default function ForgotPasswordPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setBusy(false);
-    if (res.error && res.error.status === 429) {
-      toast.error("Terlalu banyak permintaan. Coba lagi beberapa menit lagi.");
+    if (res.error) {
+      toast.error(
+        res.error.status === 429
+          ? "Terlalu banyak permintaan. Coba lagi beberapa menit lagi."
+          : "Permintaan gagal diproses. Coba lagi beberapa saat lagi."
+      );
       return;
     }
     // Respons selalu sama agar keberadaan email tidak bocor.
@@ -40,8 +44,7 @@ export default function ForgotPasswordPage() {
           <h1 className="mt-5 text-2xl font-bold text-ink">Periksa email Anda</h1>
           <p className="mt-2 text-sm text-ink-muted">
             Jika <span className="font-semibold text-ink">{email}</span> terdaftar, tautan atur
-            ulang password (berlaku 1 jam) telah dikirim. Mode pengembangan: tautan tercetak di log
-            server.
+            ulang password (berlaku 1 jam) telah dikirim. Periksa juga folder Spam.
           </p>
           <Button variant="outline" className="mt-6" asChild>
             <Link href="/login">Kembali ke halaman masuk</Link>

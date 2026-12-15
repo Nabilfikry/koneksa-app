@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** Variabel yang dikosongkan di berkas .env (`NAMA=`) dianggap tidak diisi. */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((v) => v || undefined)
+  .optional();
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -10,8 +17,15 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   /** Origin web yang dibuka pengguna; dipakai untuk tautan di email verifikasi/reset. */
   APP_URL: z.string().url().default("http://localhost:3000"),
-  /** `log` = email ditulis ke console + outbox dev (belum ada provider nyata). */
-  MAIL_TRANSPORT: z.enum(["log"]).default("log"),
+  /** `log` = email ditulis ke console + outbox dev; `smtp` = dikirim lewat SMTP_*. */
+  MAIL_TRANSPORT: z.enum(["log", "smtp"]).default("log"),
+  SMTP_HOST: z.string().trim().min(1).default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: optionalText,
+  /** Untuk Gmail: App Password 16 huruf, bukan password akun. */
+  SMTP_PASS: optionalText,
+  /** Pengirim, mis. `KONEKSA <akun@gmail.com>`; default memakai SMTP_USER. */
+  MAIL_FROM: optionalText,
   AWS_ENDPOINT_URL_S3: z.string().optional(),
   AWS_REGION: z.string().default("ap-southeast-1"),
   AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -47,6 +61,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   });
   if (parsed.NODE_ENV === "production" && parsed.BETTER_AUTH_SECRET === DEV_AUTH_SECRET) {
     throw new Error("BETTER_AUTH_SECRET wajib diisi dengan nilai rahasia di produksi.");
+  }
+  if (parsed.MAIL_TRANSPORT === "smtp" && (!parsed.SMTP_USER || !parsed.SMTP_PASS)) {
+    throw new Error("MAIL_TRANSPORT=smtp membutuhkan SMTP_USER dan SMTP_PASS.");
   }
   return parsed;
 }

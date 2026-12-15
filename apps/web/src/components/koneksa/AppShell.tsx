@@ -474,7 +474,7 @@ export function AppShell({ variant, children }: { variant: ShellVariant; childre
                 pengiriman proposal terbuka setelah email terverifikasi.
               </p>
               <Button size="sm" variant="outline" asChild>
-                <Link href="/verifikasi-email">Lihat tautan verifikasi</Link>
+                <Link href="/verifikasi-email">Verifikasi email</Link>
               </Button>
             </div>
           </div>

@@ -1,26 +1,50 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { env } from "../../config/env.js";
+import { renderHtml, renderText, type MailContent } from "./mail.template.js";
+import { MAIL_TRANSPORTER, type MailTransporter } from "./mail.transport.js";
 
-export interface OutboxMail {
+export interface OutboxMail extends MailContent {
   id: string;
   to: string;
-  subject: string;
-  text: string;
-  link?: string;
   createdAt: Date;
 }
 
 /**
- * Transport email mode dev (MAIL_TRANSPORT=log): email ditulis ke log server dan
- * disimpan di outbox memori agar bisa dibuka lewat halaman /dev/outbox di web.
- * Provider nyata (Resend/SMTP) cukup ditambahkan di method `send`.
+ * MAIL_TRANSPORT=smtp: email dikirim lewat SMTP (mis. Gmail + App Password).
+ * MAIL_TRANSPORT=log: email ditulis ke log server dan disimpan di outbox memori agar
+ * tautannya bisa dibuka dari halaman /verifikasi-email saat development.
  */
 @Injectable()
 export class MailService {
   private readonly logger = new Logger("Mail");
   private readonly outbox: OutboxMail[] = [];
 
+  constructor(@Inject(MAIL_TRANSPORTER) private readonly transporter: MailTransporter | null) {}
+
+  /** `true` bila email hanya dicatat di outbox dev dan tidak benar-benar dikirim. */
+  get isDevOutbox(): boolean {
+    return this.transporter === null;
+  }
+
+  /** Melempar error bila SMTP menolak, agar pemanggil bisa memberi tahu pengguna. */
   async send(mail: Omit<OutboxMail, "id" | "createdAt">): Promise<void> {
+    if (this.transporter) {
+      try {
+        await this.transporter.sendMail({
+          from: env.MAIL_FROM || `KONEKSA <${env.SMTP_USER}>`,
+          to: { name: "", address: mail.to },
+          subject: mail.subject,
+          text: renderText(mail),
+          html: renderHtml(mail),
+        });
+      } catch (err) {
+        // Jangan menulis tautan ke log: isinya token sekali pakai.
+        const reason = err instanceof Error ? err.message : String(err);
+        this.logger.error(`Gagal mengirim "${mail.subject}" ke ${mail.to}: ${reason}`);
+        throw new Error("Email gagal dikirim", { cause: err });
+      }
+      return;
+    }
     const entry: OutboxMail = { ...mail, id: crypto.randomUUID(), createdAt: new Date() };
     this.outbox.unshift(entry);
     this.outbox.length = Math.min(this.outbox.length, 50);

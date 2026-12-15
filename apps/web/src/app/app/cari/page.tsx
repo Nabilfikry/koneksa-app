@@ -18,7 +18,11 @@ export default async function FindUmkmPage({
         description="Filter berdasarkan jenis kebutuhan yang dipublikasikan UMKM, lalu buka profil untuk mengirim proposal."
         crumbs={[{ label: "Dashboard", href: "/app" }, { label: "Cari UMKM" }]}
       />
-      <DirectoryView searchParams={await searchParams} basePath="/app/cari" />
+      <DirectoryView
+        searchParams={await searchParams}
+        basePath="/app/cari"
+        detailBasePath="/app/cari"
+      />
     </OrgTypeGate>
   );
 }

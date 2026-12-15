@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TRPCClientError } from "@trpc/client";
 import { Send } from "lucide-react";
-import { SendProposalDialog } from "@/components/koneksa/SendProposalDialog";
 import { Button } from "@/components/ui/button";
 import { UmkmProfileView } from "@/components/koneksa/UmkmProfileView";
 import { getMe } from "@/lib/session";
@@ -39,35 +38,23 @@ export async function generateMetadata({
 export default async function UmkmDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [org, me] = await Promise.all([load(slug), getMe()]);
-  const canPropose = me?.role === "mitra" && me.org?.status === "published";
+  // Proposal hanya dikirim dari panel Mitra; halaman publik cukup mengantar ke sana.
+  const panelHref = `/app/cari/${org.slug}`;
 
-  const proposalCta = canPropose ? (
-    <SendProposalDialog
-      receiver={{ id: org.id, name: org.name }}
-      needs={org.needs.map((n) => ({
-        id: n.id,
-        type: n.type,
-        title: n.title,
-        region: n.region,
-        volume: n.volume,
-      }))}
-      trigger={
-        <Button>
-          <Send /> Kirim proposal
-        </Button>
-      }
-    />
-  ) : me?.role === "mitra" ? (
-    <Button variant="outline" asChild>
-      <Link href="/app/profil">Publikasikan profil untuk mengirim proposal</Link>
-    </Button>
-  ) : !me ? (
-    <Button asChild>
-      <Link href={`/login?next=/umkm/${org.slug}`}>
-        Masuk sebagai Mitra untuk mengajukan kerja sama
-      </Link>
-    </Button>
-  ) : null;
+  const proposalCta =
+    me?.role === "mitra" ? (
+      <Button asChild>
+        <Link href={panelHref}>
+          <Send /> Ajukan proposal di panel Mitra
+        </Link>
+      </Button>
+    ) : !me ? (
+      <Button asChild>
+        <Link href={`/login?next=${panelHref}`}>
+          Masuk sebagai Mitra untuk mengajukan kerja sama
+        </Link>
+      </Button>
+    ) : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

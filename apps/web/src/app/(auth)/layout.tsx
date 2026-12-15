@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </ul>
         </div>
-        <p className="relative z-10 text-sm text-ink-subtle">Techcomfest 2027 · KONEKSA Core</p>
+        <p className="relative z-10 text-sm text-ink-subtle">© 2026 Nafisasa</p>
         <svg
           aria-hidden="true"
           viewBox="0 0 400 400"

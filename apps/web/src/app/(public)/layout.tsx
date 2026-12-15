@@ -38,7 +38,7 @@ export default async function PublicLayout({ children }: { children: React.React
           </ul>
         </div>
         <div className="border-t border-hairline px-4 py-5 text-center text-xs text-ink-subtle">
-          © {new Date().getFullYear()} KONEKSA · Techcomfest 2027
+          © 2026 Nafisasa - All rights reserved
         </div>
       </footer>
     </div>

@@ -43,7 +43,7 @@ export interface UmkmProfile {
   }[];
 }
 
-/** Profil publik UMKM: dipakai halaman publik (`/umkm/[slug]`) dan area Pemda. */
+/** Profil publik UMKM: dipakai halaman publik (`/umkm/[slug]`), panel Mitra, dan area Pemda. */
 export function UmkmProfileView({
   org,
   crumbs,
@@ -54,11 +54,12 @@ export function UmkmProfileView({
   cta?: ReactNode;
 }) {
   return (
-    <>
+    // Container query: kolom mengikuti lebar konten, bukan layar, karena panel punya sidebar.
+    <div className="@container">
       <PageHeader title={org.name} crumbs={crumbs} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="flex flex-col gap-6">
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-start">
               <OrgAvatar name={org.name} logoUrl={org.logoUrl} size="xl" />
@@ -191,6 +192,6 @@ export function UmkmProfileView({
           </p>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

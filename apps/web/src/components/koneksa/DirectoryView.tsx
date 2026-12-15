@@ -19,7 +19,7 @@ export async function DirectoryView({
 }: {
   searchParams: DirectorySearchParams;
   basePath: string;
-  /** Awalan tautan profil UMKM; area Pemda memakai profil di dalam shell-nya. */
+  /** Awalan tautan profil UMKM; area Pemda & Mitra memakai profil di dalam shell-nya. */
   detailBasePath?: string;
 }) {
   const q = one(searchParams.q)?.slice(0, 100);

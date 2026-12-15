@@ -35,7 +35,7 @@ Legenda: **✔** selesai · **◐** sebagian (lihat catatan) · **—** ditunda 
 | FR-04.2 | Kebutuhan & publikasi profil | ✔ | Draft ↔ published oleh pemilik; syarat: email terverifikasi, deskripsi ≥ 20 karakter, ≥ 1 produk aktif. Kontak & alamat tidak pernah tampil publik. |
 | FR-05.1 / 05.2 | Produk (versi ringan) | ◐ | Nama, harga, satuan, deskripsi, URL foto, arsip/aktifkan. **Varian, stok, dan transaksi ditunda** (POS bukan pembeda). |
 | FR-10.1 / 10.2 | Direktori publik + cari/filter | ✔ | Hanya `published` + akun pemilik aktif. Filter nama, kategori, kota, jenis kebutuhan, terverifikasi. Filter di URL (SSR). |
-| FR-11.1 / 11.2 | Detail profil publik UMKM | ✔ | Kolom publik eksplisit; badge verifikasi administratif; tombol "Kirim proposal" untuk Mitra terpublikasi. |
+| FR-11.1 / 11.2 | Detail profil publik UMKM | ✔ | Kolom publik eksplisit; badge verifikasi administratif; tombol "Kirim proposal" untuk Mitra terpublikasi di `/app/cari/[slug]`; halaman publik mengantar Mitra ke sana. |
 | FR-12.1 / 12.2 | Proposal dua arah | ✔ | Pasangan wajib UMKM↔Mitra; satu `pending` per pasangan+kebutuhan (unique index parsial). Hanya penerima merespons; pengirim bisa menarik. Accept membuat kemitraan `drafting` **dalam transaksi yang sama**. |
 | FR-16.1 / 16.2 | Profil Mitra + jenis dukungan | ✔ | `partner_kind` + `support_types[]`; UMKM mencari Mitra berdasarkan dukungan di `/app/mitra`. |
 | FR-17.1 / 17.2 | Riwayat & status kemitraan dua pihak | ✔ | State machine tertulis (`partnership.state.ts`), `SELECT … FOR UPDATE`, audit dalam transaksi. |
@@ -89,7 +89,7 @@ Perpindahan yang tidak tergambar ditolak (`CONFLICT`). Diuji di
 | `/app` | UMKM, Mitra | Dashboard + tugas yang menunggu persetujuan |
 | `/app/profil`, `/app/akun` | UMKM, Mitra | Profil organisasi + publikasi; akun & sesi |
 | `/app/produk`, `/app/kebutuhan`, `/app/mitra` | UMKM | Produk, kebutuhan, cari Mitra |
-| `/app/cari` | Mitra | Cari UMKM berdasarkan kebutuhan |
+| `/app/cari`, `/app/cari/[slug]` | Mitra | Cari UMKM berdasarkan kebutuhan; detail UMKM & kirim proposal di dalam panel |
 | `/app/proposal`, `/app/proposal/[id]` | UMKM, Mitra | Kotak masuk/keluar & detail |
 | `/app/kemitraan`, `/app/kemitraan/[id]` | UMKM, Mitra | Tab Kesepakatan, Progres, Hasil, Riwayat |
 | `/pemda`, `/pemda/kemitraan`, `/pemda/kemitraan/[id]`, `/pemda/akun` | Pemda, Admin | Monitoring; kemitraan read-only + kirim pengingat |
